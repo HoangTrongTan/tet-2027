@@ -1,0 +1,3412 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Tonight The Sky Fits In A Box — Hộp Quà Bầu Trời 3D</title>
+
+  <!-- Custom Portrait Favicon -->
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png" />
+  <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+  <meta name="theme-color" content="#05040d" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #05040d;
+      color: #f6efe2;
+      font-family: "JetBrains Mono", "Cascadia Code", "Fira Code", Consolas, monospace;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #canvas-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background: radial-gradient(circle at 50% 42%, #0d0822 0%, #060411 58%, #04030b 100%);
+      cursor: grab;
+      touch-action: none;
+    }
+    #canvas-root.is-dragging {
+      cursor: grabbing;
+    }
+    #canvas-root canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Subtle Poetic Title Watermark */
+    .poetic-caption {
+      position: fixed;
+      top: max(18px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      pointer-events: none;
+      text-align: center;
+      white-space: nowrap;
+      opacity: 0.88;
+      transition: opacity 0.8s ease;
+    }
+    .poetic-caption .line-main {
+      display: block;
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-style: italic;
+      font-weight: 500;
+      font-size: clamp(1.02rem, 2vw, 1.38rem);
+      letter-spacing: 0.08em;
+      color: rgba(255, 238, 198, 0.94);
+      text-shadow:
+        0 1px 10px rgba(4, 3, 12, 0.95),
+        0 0 18px rgba(255, 216, 107, 0.34),
+        0 0 30px rgba(52, 82, 220, 0.25);
+    }
+    .poetic-caption.faded {
+      opacity: 0.52;
+    }
+
+    /* Minimal Top Navigation & Status HUD */
+    .hud-top {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      left: max(14px, env(safe-area-inset-left));
+      right: max(14px, env(safe-area-inset-right));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .hud-top-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .back-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px 6px 7px;
+      border-radius: 999px;
+      background: rgba(10, 9, 26, 0.72);
+      border: 1px solid rgba(255, 216, 107, 0.32);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: rgba(255, 240, 206, 0.92);
+      text-decoration: none;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      box-shadow: 0 0 22px rgba(255, 216, 107, 0.14);
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, color 0.22s ease;
+    }
+    .back-pill:hover {
+      transform: translateY(-1px);
+      border-color: rgba(255, 216, 107, 0.72);
+      color: #ffffff;
+      box-shadow: 0 0 26px rgba(255, 216, 107, 0.32);
+    }
+    .back-pill img {
+      width: 23px;
+      height: 23px;
+      border-radius: 50%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .hud-top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .hud-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(10, 9, 26, 0.68);
+      border: 1px solid rgba(114, 152, 255, 0.3);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-size: 0.66rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: rgba(212, 226, 255, 0.88);
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ffd86b;
+      box-shadow: 0 0 10px #ffd86b;
+      animation: statusPulse 1.9s ease-in-out infinite;
+    }
+    .status-dot.paused {
+      background: #7da2ff;
+      box-shadow: 0 0 10px #7da2ff;
+      animation: none;
+    }
+    @keyframes statusPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    /* Midnight Gold HUD Background Music Pill & Popover */
+    .music-hud-wrap {
+      position: relative;
+      pointer-events: auto;
+    }
+    .music-hud-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 35px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: rgba(10, 9, 26, 0.76);
+      border: 1px solid rgba(255, 216, 107, 0.36);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: rgba(255, 236, 192, 0.92);
+      font-family: inherit;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(255, 216, 107, 0.14);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .music-hud-btn:hover {
+      transform: translateY(-1px);
+      border-color: rgba(255, 216, 107, 0.8);
+      color: #ffffff;
+      box-shadow: 0 0 24px rgba(255, 216, 107, 0.32);
+    }
+    .music-hud-btn.is-playing {
+      background: linear-gradient(135deg, rgba(255, 216, 107, 0.24), rgba(45, 76, 195, 0.38));
+      border-color: rgba(255, 216, 107, 0.74);
+      color: #ffffff;
+      box-shadow: 0 0 22px rgba(255, 216, 107, 0.3);
+    }
+    .music-hud-btn.is-paused {
+      border-color: rgba(255, 255, 255, 0.18);
+      color: rgba(235, 224, 200, 0.62);
+    }
+    .sky-music-ico {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+    .sky-eq-bars {
+      display: none;
+      align-items: flex-end;
+      gap: 2px;
+      height: 12px;
+    }
+    .music-hud-btn.is-playing .sky-music-ico { display: none; }
+    .music-hud-btn.is-playing .sky-eq-bars { display: inline-flex; }
+    .sky-eq-bars span {
+      width: 2.3px;
+      height: 4px;
+      border-radius: 99px;
+      background: #ffd86b;
+      box-shadow: 0 0 8px #ffd86b;
+      animation: skyEqBounce 0.85s ease-in-out infinite;
+    }
+    .sky-eq-bars span:nth-child(2) { animation-delay: 0.2s; }
+    .sky-eq-bars span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes skyEqBounce {
+      0%, 100% { height: 4px; }
+      50% { height: 12px; }
+    }
+    .sky-music-label {
+      max-width: 122px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sky-music-popover {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      width: min(304px, calc(100vw - 28px));
+      padding: 12px;
+      border-radius: 18px;
+      background: rgba(9, 8, 22, 0.94);
+      border: 1px solid rgba(255, 216, 107, 0.36);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.82), 0 0 28px rgba(255, 216, 107, 0.16);
+      color: #f6efe2;
+      z-index: 30;
+    }
+    .sky-music-popover.hidden { display: none; }
+    .smp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 216, 107, 0.2);
+    }
+    .smp-now {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .smp-kicker {
+      font-size: 0.6rem;
+      letter-spacing: 0.08em;
+      color: #ffd86b;
+    }
+    .smp-title {
+      font-size: 0.78rem;
+      color: #ffffff;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .smp-play-btn {
+      flex-shrink: 0;
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 216, 107, 0.6);
+      background: linear-gradient(135deg, rgba(255, 216, 107, 0.28), rgba(45, 76, 195, 0.42));
+      color: #fff8e6;
+      font-family: inherit;
+      font-size: 0.68rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .smp-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .smp-track {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.04);
+      color: rgba(255, 240, 206, 0.88);
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .smp-track:hover {
+      border-color: rgba(255, 216, 107, 0.48);
+      background: rgba(255, 216, 107, 0.09);
+    }
+    .smp-track.active {
+      border-color: rgba(255, 216, 107, 0.62);
+      background: linear-gradient(135deg, rgba(255, 216, 107, 0.18), rgba(60, 96, 230, 0.16));
+      color: #ffffff;
+    }
+    .smp-track-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .smp-track-title {
+      font-size: 0.72rem;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .smp-track-sub {
+      font-size: 0.62rem;
+      color: rgba(226, 218, 202, 0.62);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .smp-track-badge {
+      flex-shrink: 0;
+      font-size: 0.6rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 216, 107, 0.35);
+      color: #ffd86b;
+    }
+    .smp-vol {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.62rem;
+      color: rgba(255, 236, 192, 0.72);
+    }
+    .smp-vol input[type="range"] {
+      flex: 1;
+      accent-color: #ffd86b;
+      cursor: pointer;
+    }
+
+    /* Minimal Floating Bottom Control Capsule & Timeline Scrubber */
+    .hud-bottom {
+      position: fixed;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      width: min(94vw, 460px);
+    }
+
+    .scrubber-panel {
+      pointer-events: auto;
+      width: 100%;
+      padding: 10px 14px 9px;
+      border-radius: 16px;
+      background: rgba(9, 8, 23, 0.78);
+      border: 1px solid rgba(255, 216, 107, 0.24);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.72), 0 0 24px rgba(255, 216, 107, 0.08);
+      transition: opacity 0.24s ease, transform 0.24s ease;
+    }
+    .scrubber-panel.collapsed {
+      display: none;
+    }
+
+    .scrubber-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.63rem;
+      letter-spacing: 0.06em;
+      color: rgba(255, 236, 196, 0.78);
+      margin-bottom: 6px;
+    }
+    .scrubber-time {
+      color: #ffd86b;
+      font-weight: 600;
+    }
+
+    .scrubber-track-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      height: 18px;
+    }
+
+    .timeline-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: linear-gradient(
+        90deg,
+        rgba(255, 216, 107, 0.85) 0%,
+        rgba(255, 216, 107, 0.85) var(--pct, 0%),
+        rgba(130, 148, 210, 0.24) var(--pct, 0%),
+        rgba(130, 148, 210, 0.24) 100%
+      );
+      outline: none;
+      cursor: pointer;
+    }
+    .timeline-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #fff5d1;
+      border: 2px solid #ffd86b;
+      box-shadow: 0 0 12px rgba(255, 216, 107, 0.9);
+      cursor: pointer;
+      transition: transform 0.14s ease;
+    }
+    .timeline-range::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+    .timeline-range::-moz-range-thumb {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #fff5d1;
+      border: 2px solid #ffd86b;
+      box-shadow: 0 0 12px rgba(255, 216, 107, 0.9);
+      cursor: pointer;
+    }
+
+    .phase-ticks {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 5px;
+      font-size: 0.56rem;
+      letter-spacing: 0.04em;
+      color: rgba(190, 206, 255, 0.52);
+    }
+    .phase-ticks button {
+      background: none;
+      border: none;
+      padding: 0;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+      transition: color 0.18s ease;
+    }
+    .phase-ticks button:hover,
+    .phase-ticks button.active {
+      color: #ffd86b;
+    }
+
+    .control-bar {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px;
+      border-radius: 999px;
+      background: rgba(9, 8, 22, 0.78);
+      border: 1px solid rgba(255, 216, 107, 0.28);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 10px 36px rgba(0, 0, 0, 0.78), 0 0 26px rgba(255, 216, 107, 0.12);
+    }
+
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: rgba(255, 238, 202, 0.86);
+      font-family: inherit;
+      font-size: 0.71rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+    }
+    .ctrl-btn:hover {
+      background: rgba(255, 216, 107, 0.12);
+      border-color: rgba(255, 216, 107, 0.36);
+      color: #ffffff;
+    }
+    .ctrl-btn:active {
+      transform: scale(0.95);
+    }
+    .ctrl-btn.primary {
+      background: linear-gradient(135deg, rgba(255, 216, 107, 0.24), rgba(45, 78, 200, 0.38));
+      border-color: rgba(255, 216, 107, 0.56);
+      color: #fff9e8;
+      box-shadow: 0 0 16px rgba(255, 216, 107, 0.22);
+    }
+    .ctrl-btn.primary:hover {
+      background: linear-gradient(135deg, rgba(255, 216, 107, 0.36), rgba(55, 92, 224, 0.48));
+      box-shadow: 0 0 22px rgba(255, 216, 107, 0.36);
+    }
+    .ctrl-btn.is-active {
+      background: rgba(114, 152, 255, 0.18);
+      border-color: rgba(132, 172, 255, 0.48);
+      color: #d6e6ff;
+    }
+    .ctrl-btn svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .hint-line {
+      font-size: 0.62rem;
+      letter-spacing: 0.08em;
+      color: rgba(220, 218, 245, 0.42);
+      text-align: center;
+    }
+
+    .webgl-fallback {
+      position: fixed;
+      inset: 0;
+      display: none;
+      place-items: center;
+      padding: 24px;
+      text-align: center;
+      background: #05040d;
+      color: #ffd86b;
+      z-index: 40;
+    }
+    .webgl-fallback.show { display: grid; }
+
+    @media (max-width: 780px) {
+      .poetic-caption { top: max(54px, calc(env(safe-area-inset-top) + 46px)); }
+    }
+    @media (max-width: 560px) {
+      .hud-status { display: none; }
+    }
+    @media (max-width: 440px) {
+      .sky-music-label { max-width: 78px; }
+      .ctrl-btn { padding: 0 10px; font-size: 0.67rem; }
+      .phase-ticks { font-size: 0.52rem; }
+    }
+  </style>
+
+  <!-- Three.js ES Module CDN Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <!-- Optional shared config & seamless background music continuity with index.html -->
+  <script src="config.js" defer></script>
+  <script src="bg-music.js" defer></script>
+</head>
+<body>
+  <div id="canvas-root" aria-label="Hoạt ảnh 3D Tonight The Sky Fits In A Box"></div>
+
+  <div class="poetic-caption" id="poetic-caption" aria-hidden="true">
+    <span class="line-main">tonight the sky fits in a box</span>
+  </div>
+
+  <!-- Minimal Top HUD -->
+  <header class="hud-top">
+    <div class="hud-top-left">
+      <a href="index.html" class="back-pill" id="back-home-link" title="Quay lại Web Đón Tết 2027">
+        <img src="assets/custom-icon.png" alt="" onerror="this.style.display='none'" />
+        <span>← Web Tết 2027</span>
+      </a>
+    </div>
+
+    <div class="hud-top-right">
+      <div class="hud-status" id="hud-status">
+        <span class="status-dot" id="status-dot"></span>
+        <span id="status-label">01 // ANTICIPATION</span>
+      </div>
+
+      <div class="music-hud-wrap" id="music-hud-wrap" data-music-control="true" style="display:none;">
+        <button
+          type="button"
+          class="music-hud-btn"
+          id="sky-music-btn"
+          aria-label="Điều khiển nhạc nền"
+          aria-expanded="false"
+          aria-controls="sky-music-popover"
+          title="Bật/tắt hoặc đổi bài nhạc nền"
+        >
+          <span class="sky-eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+          <svg class="sky-music-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18V5l12-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="18" cy="16" r="3" />
+          </svg>
+          <span class="sky-music-label" id="sky-music-label">Nhạc nền</span>
+        </button>
+
+        <aside class="sky-music-popover hidden" id="sky-music-popover" role="dialog" aria-label="Chọn nhạc nền">
+          <div class="smp-head">
+            <div class="smp-now">
+              <span class="smp-kicker" id="smp-kicker">BGM // READY</span>
+              <strong class="smp-title" id="smp-title">Phép Màu Tình Yêu</strong>
+            </div>
+            <button type="button" class="smp-play-btn" id="smp-play-btn">Phát</button>
+          </div>
+          <div class="smp-list" id="smp-list" role="radiogroup" aria-label="Danh sách bài nhạc"></div>
+          <div class="smp-vol">
+            <span>VOL</span>
+            <input type="range" id="smp-volume" min="0" max="100" value="45" aria-label="Âm lượng nhạc nền" />
+            <span id="smp-vol-val">45%</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </header>
+
+  <!-- Minimal Floating Bottom Controls + Timeline Scrubber -->
+  <footer class="hud-bottom">
+    <div class="scrubber-panel collapsed" id="scrubber-panel">
+      <div class="scrubber-meta">
+        <span id="scrubber-phase-name">Phase 1 — Anticipation</span>
+        <span class="scrubber-time" id="scrubber-time">00.0s / 16.0s</span>
+      </div>
+      <div class="scrubber-track-wrap">
+        <input
+          type="range"
+          id="timeline-range"
+          class="timeline-range"
+          min="0"
+          max="16"
+          step="0.01"
+          value="0"
+          aria-label="Kéo mốc thời gian hoạt ảnh"
+        />
+      </div>
+      <div class="phase-ticks" id="phase-ticks">
+        <button type="button" data-seek="0.0">0.0s Box</button>
+        <button type="button" data-seek="1.5">1.5s Open</button>
+        <button type="button" data-seek="3.8">3.8s Bursts</button>
+        <button type="button" data-seek="8.8">8.8s Orbit</button>
+        <button type="button" data-seek="12.2">12.2s Dahlia</button>
+      </div>
+    </div>
+
+    <div class="control-bar" role="toolbar" aria-label="Điều khiển hoạt ảnh bầu trời trong hộp quà 3D">
+      <button type="button" class="ctrl-btn primary" id="btn-replay" aria-label="Phát lại từ đầu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+        <span>Replay</span>
+      </button>
+
+      <button type="button" class="ctrl-btn" id="btn-toggle-pause" aria-label="Tạm dừng hoặc tiếp tục">
+        <svg id="ico-pause-state" viewBox="0 0 24 24" fill="currentColor">
+          <rect x="6" y="5" width="4" height="14" rx="1.2" />
+          <rect x="14" y="5" width="4" height="14" rx="1.2" />
+        </svg>
+        <span id="txt-pause-state">Pause</span>
+      </button>
+
+      <button type="button" class="ctrl-btn" id="btn-toggle-timeline" aria-label="Mở hoặc ẩn thanh tua timeline">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="4" y1="12" x2="20" y2="12" />
+          <circle cx="9" cy="12" r="2.5" fill="currentColor" />
+          <line x1="4" y1="6" x2="20" y2="6" opacity="0.45" />
+          <line x1="4" y1="18" x2="20" y2="18" opacity="0.45" />
+        </svg>
+        <span>Timeline</span>
+      </button>
+    </div>
+
+    <p class="hint-line">DRAG FOR PARALLAX • SPACE TO PAUSE • 100% PROCEDURAL THREE.JS</p>
+  </footer>
+
+  <div class="webgl-fallback" id="webgl-fallback">
+    <div>
+      <p style="font-size:1rem;margin-bottom:8px;">Trình duyệt chưa hỗ trợ WebGL để hiển thị khung cảnh 3D.</p>
+      <a href="index.html" style="color:#ffd86b;">← Quay lại trang Đón Tết 2027</a>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+    import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+    import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+    import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+    import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+
+    // =========================================================================
+    // 0. CONSTANTS & EXACT MATHEMATICAL TIMING HELPERS
+    // =========================================================================
+    const OPEN = 1.5;
+    const LOOP_DURATION = 16.0;
+    const LID_OPEN_END = 2.6;
+    const DAHLIA_START = 10.5;
+    const DAHLIA_END = 15.5;
+    const GOLDEN_ANGLE = 2.39996;
+
+    const BOX_W = 2.16;
+    const BOX_H = 1.92;
+    const BOX_D = 2.16;
+    const WALL_T = 0.11;
+    const LID_W = 2.34;
+    const LID_H = 0.44;
+    const LID_D = 2.34;
+    const LID_CLOSED_Y = 1.66;
+    const LID_LAND_X = -2.86;
+    const LID_LAND_Z = 0.16;
+
+    function clamp01(x) {
+      return Math.max(0, Math.min(1, x));
+    }
+    function smoothstep(a, b, x) {
+      const u = clamp01((x - a) / (b - a));
+      return u * u * (3 - 2 * u);
+    }
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    // Exact launch timing formula from specification
+    function launchTime(i) {
+      return OPEN + 0.35 + 3.9 * Math.pow(i / 9, 0.82);
+    }
+
+    // Deterministic PRNG for reproducible artistic firework layouts
+    function createRng(seed) {
+      let s = seed >>> 0;
+      return function rand() {
+        s = (s + 0x6d2b79f5) | 0;
+        let t = Math.imul(s ^ (s >>> 15), 1 | s);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // =========================================================================
+    // 1. RENDERER, SCENE, CAMERA & PLANAR REFLECTION SETUP
+    // =========================================================================
+    const container = document.getElementById("canvas-root");
+    const fallbackEl = document.getElementById("webgl-fallback");
+
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: false,
+        powerPreference: "high-performance",
+        alpha: false,
+      });
+    } catch (err) {
+      fallbackEl.classList.add("show");
+      throw err;
+    }
+
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(pixelRatio);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setClearColor(0x05040d, 1);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.94;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(
+      44,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      260
+    );
+    const reflectionCamera = new THREE.PerspectiveCamera(
+      44,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      260
+    );
+
+    // Offscreen HDR planar reflection render target for y = 0 water plane
+    function getReflectionSize() {
+      const scale = 0.68;
+      const rw = Math.max(256, Math.min(1152, Math.floor(window.innerWidth * pixelRatio * scale)));
+      const rh = Math.max(256, Math.min(1152, Math.floor(window.innerHeight * pixelRatio * scale)));
+      return { rw, rh };
+    }
+    const initReflSize = getReflectionSize();
+    const reflectionRT = new THREE.WebGLRenderTarget(initReflSize.rw, initReflSize.rh, {
+      type: THREE.HalfFloatType,
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      format: THREE.RGBAFormat,
+      depthBuffer: true,
+    });
+
+    // Shared global uniforms updated once per frame
+    const sharedUniforms = {
+      uTime: { value: 0 },
+      uRealTime: { value: 0 },
+      uPixelRatio: { value: pixelRatio },
+      uPointScale: { value: 1.0 },
+      uReflectionPass: { value: 0.0 },
+      uBoxGlow: { value: 0.25 },
+      uOpenFactor: { value: 0.0 },
+      uFinaleGlow: { value: 0.0 },
+    };
+
+    // =========================================================================
+    // 2. POST-PROCESSING: EffectComposer + UnrealBloomPass + Retro CRT Scanlines
+    // =========================================================================
+    const composer = new EffectComposer(renderer);
+    const renderPass = new RenderPass(scene, camera);
+    composer.addPass(renderPass);
+
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.56, // dreamy additive bloom strength without whiteout clipping
+      0.54, // controlled phosphor halo radius
+      0.48  // threshold keeps midnight sky & cobalt box richly saturated
+    );
+    composer.addPass(bloomPass);
+
+    // Tone mapping + sRGB conversion before pixel-accurate CRT scanlines
+    const outputPass = new OutputPass();
+    composer.addPass(outputPass);
+
+    // Custom Retro CRT Scanline + Phosphor Softness Shader Pass
+    const CRTScanlineShader = {
+      uniforms: {
+        tDiffuse: { value: null },
+        uResolution: { value: new THREE.Vector2(window.innerWidth * pixelRatio, window.innerHeight * pixelRatio) },
+        uPixelRatio: { value: pixelRatio },
+        uTime: { value: 0.0 },
+      },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D tDiffuse;
+        uniform vec2 uResolution;
+        uniform float uPixelRatio;
+        uniform float uTime;
+        varying vec2 vUv;
+
+        void main() {
+          vec2 texel = 1.0 / uResolution;
+          vec2 centered = vUv - 0.5;
+          float r2 = dot(centered, centered);
+
+          // Subtle nostalgic CRT phosphor chromatic fringe near outer edges
+          float fringe = 0.75 * uPixelRatio * (0.25 + 1.45 * r2);
+          float rCol = texture2D(tDiffuse, vUv + vec2(texel.x * fringe, 0.0)).r;
+          float gCol = texture2D(tDiffuse, vUv).g;
+          float bCol = texture2D(tDiffuse, vUv - vec2(texel.x * fringe, 0.0)).b;
+          vec3 col = vec3(rCol, gCol, bCol);
+
+          // Gentle horizontal phosphor softness bloom-bleed (3-tap kernel)
+          vec3 leftS = texture2D(tDiffuse, vUv - vec2(texel.x * 1.35 * uPixelRatio, 0.0)).rgb;
+          vec3 rightS = texture2D(tDiffuse, vUv + vec2(texel.x * 1.35 * uPixelRatio, 0.0)).rgb;
+          col = mix(col, 0.5 * col + 0.25 * (leftS + rightS), 0.22);
+
+          // Crisp fine horizontal CRT scanlines (every ~2.5 CSS pixels)
+          float cssY = gl_FragCoord.y / max(uPixelRatio, 1.0);
+          float scanWave = 0.5 + 0.5 * sin(cssY * 2.513274 + 0.4); // period = 2.5 CSS px
+          // Preserve bright highlights slightly more than dark sky like real phosphor bloom
+          float luma = dot(col, vec3(0.299, 0.587, 0.114));
+          float scanDepth = mix(0.145, 0.075, clamp(luma * 1.15, 0.0, 1.0));
+          float scanMask = 1.0 - scanDepth * (1.0 - scanWave);
+          col *= scanMask;
+
+          // Subtle analog vertical phosphor micro-shimmer
+          float shimmer = 1.0 + 0.008 * sin(uTime * 11.0 + cssY * 0.04);
+          col *= shimmer;
+
+          // Soft midnight CRT vignette framing the vertical art composition
+          float vig = 1.0 - smoothstep(0.28, 0.88, length(centered * vec2(1.06, 0.94)));
+          col *= mix(0.68, 1.03, vig);
+
+          // Deep midnight indigo shadow floor lift (keeps dark blacks velvety purple-black)
+          col = max(col, vec3(0.016, 0.012, 0.036) * (0.55 + 0.45 * vig));
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    };
+    const crtPass = new ShaderPass(CRTScanlineShader);
+    composer.addPass(crtPass);
+
+    // =========================================================================
+    // 3. DEEP MIDNIGHT PURPLE-BLACK SKY DOME & TWINKLING STARFIELD
+    // =========================================================================
+    const skyDomeGeo = new THREE.SphereGeometry(120, 48, 32);
+    const skyDomeMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: {
+        uTime: sharedUniforms.uRealTime,
+        uBoxGlow: sharedUniforms.uBoxGlow,
+        uFinaleGlow: sharedUniforms.uFinaleGlow,
+        uReflectionPass: sharedUniforms.uReflectionPass,
+      },
+      vertexShader: /* glsl */ `
+        varying vec3 vWorldDir;
+        varying float vWorldY;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldY = wp.y;
+          vWorldDir = normalize(position);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        uniform float uBoxGlow;
+        uniform float uFinaleGlow;
+        uniform float uReflectionPass;
+        varying vec3 vWorldDir;
+        varying float vWorldY;
+
+        void main() {
+          if (uReflectionPass > 0.5 && vWorldY < -0.5) discard;
+          float h = clamp(vWorldDir.y, 0.0, 1.0);
+
+          // Midnight purple-black gradient (#090616 horizon -> #05040d zenith)
+          vec3 zenith = vec3(0.007, 0.005, 0.022);
+          vec3 midSky = vec3(0.015, 0.010, 0.044);
+          vec3 horizon = vec3(0.032, 0.018, 0.072);
+
+          vec3 col = mix(horizon, midSky, smoothstep(0.0, 0.30, h));
+          col = mix(col, zenith, smoothstep(0.24, 0.82, h));
+
+          // Subtle ethereal purple-indigo nebula bands
+          float neb = sin(vWorldDir.x * 3.2 + vWorldDir.z * 2.4 + uTime * 0.06)
+                    * cos(vWorldDir.y * 5.4 - vWorldDir.x * 1.9);
+          col += vec3(0.018, 0.008, 0.042) * smoothstep(-0.2, 0.9, neb) * smoothstep(0.02, 0.45, h) * (1.0 - h * 0.6);
+
+          // Warm subtle atmospheric sky illumination from open gift box & Golden Dahlia finale
+          float lowHorizon = exp(-h * 6.2);
+          col += vec3(0.055, 0.035, 0.010) * lowHorizon * (uBoxGlow * 0.22 + uFinaleGlow * 0.48);
+          float canopyHalo = exp(-pow((h - 0.30) * 3.8, 2.0));
+          col += vec3(0.052, 0.034, 0.011) * canopyHalo * uFinaleGlow * 0.38;
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    });
+    const skyDome = new THREE.Mesh(skyDomeGeo, skyDomeMat);
+    scene.add(skyDome);
+
+    // 1,250 gently twinkling distant stars above the horizon (y > 0)
+    const STAR_COUNT = 1250;
+    const starRng = createRng(20270101);
+    const starPositions = new Float32Array(STAR_COUNT * 3);
+    const starColors = new Float32Array(STAR_COUNT * 3);
+    const starSizes = new Float32Array(STAR_COUNT);
+    const starPhases = new Float32Array(STAR_COUNT);
+    const starSpeeds = new Float32Array(STAR_COUNT);
+
+    const starPalette = [
+      new THREE.Color("#ffffff"),
+      new THREE.Color("#d9e6ff"),
+      new THREE.Color("#ffeec9"),
+      new THREE.Color("#d8c8ff"),
+      new THREE.Color("#b8dcff"),
+    ];
+
+    for (let i = 0; i < STAR_COUNT; i++) {
+      const theta = starRng() * Math.PI * 2;
+      const elev = Math.pow(starRng(), 0.68) * (Math.PI * 0.485) + 0.025;
+      const dist = 54 + starRng() * 44;
+      starPositions[i * 3] = Math.cos(elev) * Math.cos(theta) * dist;
+      starPositions[i * 3 + 1] = Math.sin(elev) * dist;
+      starPositions[i * 3 + 2] = Math.cos(elev) * Math.sin(theta) * dist;
+
+      const c = starPalette[Math.floor(starRng() * starPalette.length)];
+      const bright = 0.58 + Math.pow(starRng(), 2.1) * 0.92;
+      starColors[i * 3] = c.r * bright;
+      starColors[i * 3 + 1] = c.g * bright;
+      starColors[i * 3 + 2] = c.b * bright;
+
+      starSizes[i] = 1.7 + Math.pow(starRng(), 2.6) * 4.2;
+      starPhases[i] = starRng() * Math.PI * 2;
+      starSpeeds[i] = 0.75 + starRng() * 2.4;
+    }
+
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
+    starGeo.setAttribute("aColor", new THREE.BufferAttribute(starColors, 3));
+    starGeo.setAttribute("aSize", new THREE.BufferAttribute(starSizes, 1));
+    starGeo.setAttribute("aPhase", new THREE.BufferAttribute(starPhases, 1));
+    starGeo.setAttribute("aSpeed", new THREE.BufferAttribute(starSpeeds, 1));
+
+    const starMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uRealTime: sharedUniforms.uRealTime,
+        uPixelRatio: sharedUniforms.uPixelRatio,
+        uPointScale: sharedUniforms.uPointScale,
+      },
+      vertexShader: /* glsl */ `
+        attribute vec3 aColor;
+        attribute float aSize;
+        attribute float aPhase;
+        attribute float aSpeed;
+        uniform float uRealTime;
+        uniform float uPixelRatio;
+        uniform float uPointScale;
+        varying vec3 vColor;
+        varying float vTwinkle;
+
+        void main() {
+          vColor = aColor;
+          float tw = 0.52 + 0.48 * sin(uRealTime * aSpeed + aPhase);
+          vTwinkle = mix(0.44, 1.12, tw * tw);
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_Position = projectionMatrix * mv;
+          float sz = aSize * uPixelRatio * uPointScale * (54.0 / max(-mv.z, 1.0));
+          gl_PointSize = clamp(sz * (0.85 + 0.25 * tw), 1.2, 12.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying vec3 vColor;
+        varying float vTwinkle;
+
+        void main() {
+          float d = length(gl_PointCoord - 0.5) * 2.0;
+          if (d >= 0.94) discard;
+          // Smooth falloff reaches exact 0.0 inside circle boundary (zero square edges)
+          float edge = smoothstep(0.94, 0.0, d);
+          float core = pow(edge, 3.8);
+          float halo = pow(edge, 1.9) * 0.34;
+          float alpha = (core + halo) * vTwinkle;
+          gl_FragColor = vec4(vColor * (0.95 + core * 0.65), alpha);
+        }
+      `,
+    });
+    const starPoints = new THREE.Points(starGeo, starMat);
+    scene.add(starPoints);
+
+    // =========================================================================
+    // 4. REAL-TIME RIPPLING WATER REFLECTION PLANE (y = 0)
+    // =========================================================================
+    const waterUniforms = {
+      tReflection: { value: reflectionRT.texture },
+      uReflMatrix: { value: new THREE.Matrix4() },
+      uTime: sharedUniforms.uTime,
+      uRealTime: sharedUniforms.uRealTime,
+      uBoxGlow: sharedUniforms.uBoxGlow,
+      uFinaleGlow: sharedUniforms.uFinaleGlow,
+      uLidSplashAge: { value: -1.0 },
+      uLidPos: { value: new THREE.Vector2(LID_LAND_X, LID_LAND_Z) },
+    };
+
+    const waterGeo = new THREE.PlaneGeometry(140, 140, 1, 1);
+    waterGeo.rotateX(-Math.PI / 2);
+
+    const waterMat = new THREE.ShaderMaterial({
+      uniforms: waterUniforms,
+      vertexShader: /* glsl */ `
+        uniform mat4 uReflMatrix;
+        varying vec4 vReflClip;
+        varying vec3 vWorldPos;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          vReflClip = uReflMatrix * wp;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D tReflection;
+        uniform float uTime;
+        uniform float uRealTime;
+        uniform float uBoxGlow;
+        uniform float uFinaleGlow;
+        uniform float uLidSplashAge;
+        uniform vec2 uLidPos;
+        varying vec4 vReflClip;
+        varying vec3 vWorldPos;
+
+        void main() {
+          vec2 projUv = (vReflClip.xy / max(vReflClip.w, 0.0001)) * 0.5 + 0.5;
+
+          float distCenter = length(vWorldPos.xz);
+          vec3 viewVec = cameraPosition - vWorldPos;
+          float viewDist = length(viewVec);
+          vec3 V = viewVec / max(viewDist, 0.001);
+
+          // Distance from box base increases ripple amplitude smoothly
+          // (keeps contact reflection crisp right under box & lid, dreamy ripples further out)
+          float contactDist = min(
+            length(vWorldPos.xz) - 1.15,
+            length(vWorldPos.xz - uLidPos) - 1.1
+          );
+          float rippleAmp = mix(0.0022, 0.0155, smoothstep(0.0, 9.5, max(contactDist, 0.0)));
+
+          // Multi-octave procedural horizontal sine-wave water ripples
+          float w1 = sin(vWorldPos.z * 3.15 + uRealTime * 2.15 + sin(vWorldPos.x * 0.72) * 0.8);
+          float w2 = sin(vWorldPos.z * 6.85 - uRealTime * 3.05 + vWorldPos.x * 1.45);
+          float w3 = sin(vWorldPos.z * 13.4 + uRealTime * 4.2 - vWorldPos.x * 2.2);
+          float horizWave = w1 * 0.55 + w2 * 0.30 + w3 * 0.15;
+
+          float vertWave = cos(vWorldPos.z * 5.2 - uRealTime * 2.4 + vWorldPos.x * 0.9) * 0.6
+                         + sin(vWorldPos.x * 4.6 + uRealTime * 1.8) * 0.4;
+
+          // Subtle expanding circular water ring when the lid lands flat on y = 0
+          float splashRing = 0.0;
+          if (uLidSplashAge > 0.0 && uLidSplashAge < 3.4) {
+            float dLid = length(vWorldPos.xz - uLidPos);
+            float front = 1.05 + uLidSplashAge * 2.45;
+            float ringEnv = exp(-pow((dLid - front) * 2.2, 2.0)) * (1.0 - smoothstep(0.0, 3.4, uLidSplashAge));
+            splashRing = sin((dLid - front) * 14.0) * ringEnv;
+          }
+
+          vec2 rippleOffset = vec2(
+            horizWave * rippleAmp + splashRing * 0.007,
+            vertWave * rippleAmp * 0.36 + splashRing * 0.0035
+          );
+
+          vec2 uvMain = clamp(projUv + rippleOffset, vec2(0.003), vec2(0.997));
+          vec2 uvStretchL = clamp(projUv + rippleOffset + vec2(rippleAmp * 0.85, 0.0), vec2(0.003), vec2(0.997));
+          vec2 uvStretchR = clamp(projUv + rippleOffset - vec2(rippleAmp * 0.85, 0.0), vec2(0.003), vec2(0.997));
+
+          // Soft horizontal liquid smear for authentic shimmering water reflection bands
+          vec3 refl = texture2D(tReflection, uvMain).rgb * 0.56
+                    + texture2D(tReflection, uvStretchL).rgb * 0.22
+                    + texture2D(tReflection, uvStretchR).rgb * 0.22;
+
+          // Gentle HDR shoulder on reflection so bright fireworks & Dahlia stay richly colored in water
+          refl = refl / (vec3(1.0) + refl * 0.52);
+
+          // Horizontal ripple highlight bands catching warm golden firework light
+          float sparkleBand = smoothstep(0.58, 1.0, w1 * 0.5 + w2 * 0.5);
+          float fresnel = pow(1.0 - clamp(V.y, 0.0, 1.0), 2.2);
+
+          // Vertical / radial fade-out across the dark midnight water plane
+          float distFade = 1.0 - smoothstep(11.0, 52.0, distCenter);
+          float verticalFade = smoothstep(0.01, 0.20, projUv.y) * (1.0 - smoothstep(0.88, 0.996, projUv.y));
+          float reflStrength = mix(0.58, 0.86, fresnel) * distFade * (0.34 + 0.66 * verticalFade);
+
+          // Dark velvet midnight water base
+          vec3 waterBase = mix(vec3(0.006, 0.005, 0.018), vec3(0.012, 0.009, 0.034), distFade);
+
+          vec3 color = waterBase + refl * reflStrength * 0.78;
+
+          // Subtle warm golden shimmer pool around the gift box & across water during Grand Finale
+          float boxPool = exp(-distCenter * distCenter * 0.16);
+          color += vec3(0.14, 0.088, 0.022) * boxPool * uBoxGlow * (0.52 + 0.48 * sparkleBand);
+
+          float finalePool = exp(-distCenter * distCenter * 0.022);
+          color += vec3(0.12, 0.075, 0.018) * finalePool * uFinaleGlow * (0.32 + 0.68 * sparkleBand);
+
+          // Delicate luminous highlight on the lid landing ripple ring
+          color += vec3(0.32, 0.25, 0.10) * max(splashRing, 0.0) * 0.28;
+
+          // Subtle horizon mist blend so water melts effortlessly into the midnight sky
+          float horizonFog = smoothstep(28.0, 68.0, distCenter);
+          vec3 horizonCol = vec3(0.022, 0.014, 0.052) + vec3(0.03, 0.02, 0.006) * uFinaleGlow;
+          color = mix(color, horizonCol, horizonFog);
+
+          gl_FragColor = vec4(color, 1.0);
+        }
+      `,
+    });
+
+    const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+    waterMesh.position.y = 0;
+    scene.add(waterMesh);
+
+    // =========================================================================
+    // 5. PROCEDURAL 3D GIFT BOX (Cobalt-Indigo + Golden Polka Dots + Gold Ribbons & Bow)
+    // =========================================================================
+    const giftRoot = new THREE.Group();
+    scene.add(giftRoot);
+
+    // Custom Stylized Glossy + Polka-Dot + Retro Micro-Scanline Shader for Box & Lid
+    function createCobaltPolkaMaterial(isLid) {
+      return new THREE.ShaderMaterial({
+        uniforms: {
+          uRealTime: sharedUniforms.uRealTime,
+          uBoxGlow: sharedUniforms.uBoxGlow,
+          uFinaleGlow: sharedUniforms.uFinaleGlow,
+          uReflectionPass: sharedUniforms.uReflectionPass,
+          uIsLid: { value: isLid ? 1.0 : 0.0 },
+          uHalfSize: { value: new THREE.Vector3(isLid ? LID_W * 0.5 : BOX_W * 0.5, isLid ? LID_H : BOX_H, isLid ? LID_D * 0.5 : BOX_D * 0.5) },
+        },
+        vertexShader: /* glsl */ `
+          varying vec3 vLocalPos;
+          varying vec3 vLocalNormal;
+          varying vec3 vWorldPos;
+          varying vec3 vWorldNormal;
+
+          void main() {
+            vLocalPos = position;
+            vLocalNormal = normalize(normal);
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz;
+            vWorldNormal = normalize(mat3(modelMatrix) * normal);
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform float uRealTime;
+          uniform float uBoxGlow;
+          uniform float uFinaleGlow;
+          uniform float uReflectionPass;
+          uniform float uIsLid;
+          uniform vec3 uHalfSize;
+
+          varying vec3 vLocalPos;
+          varying vec3 vLocalNormal;
+          varying vec3 vWorldPos;
+          varying vec3 vWorldNormal;
+
+          float polkaPattern(vec2 p) {
+            // Evenly spaced staggered golden polka dots grid
+            float spacing = 0.44;
+            vec2 g1 = p / spacing;
+            vec2 c1 = fract(g1) - 0.5;
+            float d1 = length(c1);
+
+            vec2 g2 = (p + vec2(spacing * 0.5)) / spacing;
+            vec2 c2 = fract(g2) - 0.5;
+            float d2 = length(c2);
+
+            float d = min(d1, d2);
+            return 1.0 - smoothstep(0.118, 0.148, d);
+          }
+
+          void main() {
+            if (uReflectionPass > 0.5 && vWorldPos.y < -0.02) discard;
+
+            vec3 N = normalize(vWorldNormal);
+            vec3 V = normalize(cameraPosition - vWorldPos);
+            vec3 an = abs(vLocalNormal);
+
+            // Detect whether fragment lies inside the hollow open cavity of the base box
+            bool isInterior = false;
+            if (uIsLid < 0.5) {
+              float innerLimitX = uHalfSize.x - 0.08;
+              float innerLimitZ = uHalfSize.z - 0.08;
+              if (abs(vLocalPos.x) < innerLimitX && abs(vLocalPos.z) < innerLimitZ && vLocalPos.y < uHalfSize.y - 0.02) {
+                isInterior = true;
+              }
+            }
+
+            // Compute tri-planar face coordinates for uniform polka-dot spacing on all sides & top
+            vec2 faceCoord;
+            if (an.y > 0.7) {
+              faceCoord = vLocalPos.xz;
+            } else if (an.x > 0.7) {
+              faceCoord = vec2(vLocalPos.z, vLocalPos.y);
+            } else {
+              faceCoord = vec2(vLocalPos.x, vLocalPos.y);
+            }
+
+            // Avoid polka dots overlapping directly under the center cross-ribbons
+            float dotMask = polkaPattern(faceCoord);
+            float onRibbonBand = step(abs(faceCoord.x), 0.195);
+            if (an.y > 0.7) {
+              onRibbonBand = max(step(abs(faceCoord.x), 0.195), step(abs(faceCoord.y), 0.195));
+            }
+            dotMask *= (1.0 - onRibbonBand * 0.85);
+
+            // Rich royal cobalt / deep indigo body colors (stays saturated below bloom threshold!)
+            vec3 cobaltDeep = vec3(0.014, 0.032, 0.165);
+            vec3 cobaltBright = vec3(0.058, 0.145, 0.54);
+            vec3 goldBase = vec3(0.84, 0.58, 0.14);
+            vec3 goldHot = vec3(1.16, 0.90, 0.34);
+
+            // Key studio starlight + warm golden radiance from above/box core
+            vec3 L1 = normalize(vec3(0.45, 0.82, 0.62));
+            vec3 L2 = normalize(vec3(-0.6, 0.45, -0.7));
+            float diff1 = max(dot(N, L1), 0.0);
+            float diff2 = max(dot(N, L2), 0.0);
+            vec3 H1 = normalize(L1 + V);
+            float spec = pow(max(dot(N, H1), 0.0), 42.0);
+            float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.2);
+
+            vec3 bodyCol = mix(cobaltDeep, cobaltBright, 0.28 + 0.56 * diff1 + 0.24 * diff2);
+            bodyCol += vec3(0.08, 0.16, 0.48) * fresnel * 0.55;
+            bodyCol += vec3(0.22, 0.36, 0.85) * spec * 0.24;
+
+            // Warm upward light bounce from the glowing open interior & Grand Finale
+            float topRimProx = smoothstep(0.58, 1.0, vLocalPos.y / max(uHalfSize.y, 0.01));
+            bodyCol += vec3(0.26, 0.16, 0.032) * topRimProx * uBoxGlow * (uIsLid < 0.5 ? 0.35 : 0.12);
+            bodyCol += vec3(0.18, 0.11, 0.025) * max(N.y, 0.0) * uFinaleGlow * 0.55;
+
+            // Golden polka dots popping crisply against royal cobalt
+            float dotShimmer = 0.88 + 0.14 * sin(uRealTime * 2.6 + faceCoord.x * 7.0 + faceCoord.y * 5.0);
+            vec3 dotCol = mix(goldBase, goldHot, 0.32 + 0.52 * diff1 + spec * 0.55) * dotShimmer;
+            dotCol += vec3(0.14, 0.09, 0.018) * (0.45 + uBoxGlow * 0.35);
+
+            vec3 col = mix(bodyCol, dotCol, dotMask);
+
+            // Hollow interior walls bathed in intense warm golden volumetric light (#ffd86b)
+            if (isInterior) {
+              float depthFrac = clamp(vLocalPos.y / max(uHalfSize.y, 0.01), 0.0, 1.0);
+              vec3 coreHot = vec3(1.38, 1.02, 0.38);
+              vec3 wallWarm = vec3(0.68, 0.38, 0.08);
+              vec3 rimShadow = vec3(0.18, 0.10, 0.04);
+              vec3 innerCol = mix(coreHot, wallWarm, smoothstep(0.05, 0.72, depthFrac));
+              innerCol = mix(innerCol, rimShadow, smoothstep(0.75, 1.0, depthFrac) * 0.45);
+              col = innerCol * (0.35 + uBoxGlow * 0.85);
+            }
+
+            // Crisp micro-scanline + holographic edge sheen on the box surface
+            float surfScan = 0.94 + 0.06 * sin(vWorldPos.y * 62.0 + uRealTime * 1.4);
+            col *= surfScan;
+
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `,
+      });
+    }
+
+    // Thick Metallic Gold Ribbon & Sculpted Bow ShaderMaterial
+    const goldRibbonMat = new THREE.ShaderMaterial({
+      side: THREE.DoubleSide,
+      uniforms: {
+        uRealTime: sharedUniforms.uRealTime,
+        uBoxGlow: sharedUniforms.uBoxGlow,
+        uFinaleGlow: sharedUniforms.uFinaleGlow,
+        uReflectionPass: sharedUniforms.uReflectionPass,
+      },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        varying vec3 vWorldPos;
+        varying vec3 vWorldNormal;
+        void main() {
+          vUv = uv;
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          vWorldNormal = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uRealTime;
+        uniform float uBoxGlow;
+        uniform float uFinaleGlow;
+        uniform float uReflectionPass;
+        varying vec2 vUv;
+        varying vec3 vWorldPos;
+        varying vec3 vWorldNormal;
+
+        void main() {
+          if (uReflectionPass > 0.5 && vWorldPos.y < -0.02) discard;
+
+          vec3 N = normalize(gl_FrontFacing ? vWorldNormal : -vWorldNormal);
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          vec3 L1 = normalize(vec3(0.42, 0.85, 0.55));
+          vec3 L2 = normalize(vec3(-0.55, 0.4, -0.65));
+
+          float diff1 = max(dot(N, L1), 0.0);
+          float diff2 = max(dot(N, L2), 0.0);
+          float spec1 = pow(max(dot(N, normalize(L1 + V)), 0.0), 32.0);
+          float spec2 = pow(max(dot(N, normalize(L2 + V)), 0.0), 20.0);
+          float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.5);
+
+          // Metallic golden satin gradient + glowing raised ribbon borders
+          vec3 deepGold = vec3(0.34, 0.19, 0.028);
+          vec3 pureGold = vec3(0.84, 0.56, 0.13);
+          vec3 paleGold = vec3(1.26, 0.98, 0.42);
+
+          // Subtle silk sheen shimmer
+          float silk = 0.93 + 0.07 * sin(vWorldPos.y * 36.0 + vWorldPos.x * 18.0 + uRealTime * 2.0);
+          float edgeTrim = smoothstep(0.38, 0.49, abs(vUv.x - 0.5));
+
+          vec3 col = mix(deepGold, pureGold, 0.34 + 0.54 * diff1 + 0.24 * diff2) * silk;
+          col += paleGold * (spec1 * 0.55 + spec2 * 0.26 + fresnel * 0.28 + edgeTrim * 0.22);
+
+          // Subtle golden emissive sheen so bloom softly kisses ribbon highlights
+          col += vec3(0.18, 0.11, 0.02) * (0.45 + uBoxGlow * 0.35 + uFinaleGlow * 0.25);
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    });
+
+    // --- 5A. Hollow Gift Box Base (4 walls + floor + 4 cross-ribbons) ---
+    const boxBaseGroup = new THREE.Group();
+    giftRoot.add(boxBaseGroup);
+
+    const basePolkaMat = createCobaltPolkaMaterial(false);
+
+    // Helper to place box panels cleanly in base-local coordinates where y = 0 is bottom
+    function addBaseWall(w, h, d, x, y, z) {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      geo.translate(x, y, z);
+      const mesh = new THREE.Mesh(geo, basePolkaMat);
+      boxBaseGroup.add(mesh);
+      return mesh;
+    }
+
+    // Floor + 4 thick outer walls creating a real open hollow cube
+    addBaseWall(BOX_W, WALL_T, BOX_D, 0, WALL_T * 0.5, 0);
+    addBaseWall(BOX_W, BOX_H, WALL_T, 0, BOX_H * 0.5, BOX_D * 0.5 - WALL_T * 0.5);
+    addBaseWall(BOX_W, BOX_H, WALL_T, 0, BOX_H * 0.5, -(BOX_D * 0.5 - WALL_T * 0.5));
+    addBaseWall(WALL_T, BOX_H, BOX_D - WALL_T * 2, -(BOX_W * 0.5 - WALL_T * 0.5), BOX_H * 0.5, 0);
+    addBaseWall(WALL_T, BOX_H, BOX_D - WALL_T * 2, BOX_W * 0.5 - WALL_T * 0.5, BOX_H * 0.5, 0);
+
+    // Thick metallic gold cross-ribbons wrapping all 4 outer sides + tucking over top rim
+    const RIB_W = 0.34;
+    const RIB_T = 0.036;
+    function addRibbonStrip(w, h, d, x, y, z, parent) {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const mesh = new THREE.Mesh(geo, goldRibbonMat);
+      mesh.position.set(x, y, z);
+      parent.add(mesh);
+    }
+
+    // Front & Back vertical ribbons + rim caps
+    addRibbonStrip(RIB_W, BOX_H, RIB_T, 0, BOX_H * 0.5, BOX_D * 0.5 + RIB_T * 0.4, boxBaseGroup);
+    addRibbonStrip(RIB_W, BOX_H, RIB_T, 0, BOX_H * 0.5, -(BOX_D * 0.5 + RIB_T * 0.4), boxBaseGroup);
+    addRibbonStrip(RIB_W, RIB_T, WALL_T + RIB_T, 0, BOX_H + RIB_T * 0.35, BOX_D * 0.5 - WALL_T * 0.5 + RIB_T * 0.2, boxBaseGroup);
+    addRibbonStrip(RIB_W, RIB_T, WALL_T + RIB_T, 0, BOX_H + RIB_T * 0.35, -(BOX_D * 0.5 - WALL_T * 0.5 + RIB_T * 0.2), boxBaseGroup);
+
+    // Left & Right vertical ribbons + rim caps
+    addRibbonStrip(RIB_T, BOX_H, RIB_W, BOX_W * 0.5 + RIB_T * 0.4, BOX_H * 0.5, 0, boxBaseGroup);
+    addRibbonStrip(RIB_T, BOX_H, RIB_W, -(BOX_W * 0.5 + RIB_T * 0.4), BOX_H * 0.5, 0, boxBaseGroup);
+    addRibbonStrip(WALL_T + RIB_T, RIB_T, RIB_W, BOX_W * 0.5 - WALL_T * 0.5 + RIB_T * 0.2, BOX_H + RIB_T * 0.35, 0, boxBaseGroup);
+    addRibbonStrip(WALL_T + RIB_T, RIB_T, RIB_W, -(BOX_W * 0.5 - WALL_T * 0.5 + RIB_T * 0.2), BOX_H + RIB_T * 0.35, 0, boxBaseGroup);
+
+    // Subtle glowing point-cloud micro-particle shimmer crust hugging box edges & polka dots
+    function createBoxEdgeDust(w, h, d, count, seed, yOffset = 0) {
+      const rng = createRng(seed);
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      const sz = new Float32Array(count);
+      const ph = new Float32Array(count);
+      const hw = w * 0.5 + 0.025;
+      const hd = d * 0.5 + 0.025;
+
+      for (let i = 0; i < count; i++) {
+        const edgeMode = rng() < 0.52;
+        let px = 0, py = 0, pz = 0;
+        if (edgeMode) {
+          const e = Math.floor(rng() * 12);
+          const u = rng() * 2 - 1;
+          if (e < 4) {
+            px = (e % 2 === 0 ? -1 : 1) * hw;
+            pz = (e < 2 ? -1 : 1) * hd;
+            py = rng() * h;
+          } else if (e < 8) {
+            const top = e >= 6 ? h : 0.02;
+            px = u * hw;
+            pz = (e % 2 === 0 ? -1 : 1) * hd;
+            py = top;
+          } else {
+            const top = e >= 10 ? h : 0.02;
+            pz = u * hd;
+            px = (e % 2 === 0 ? -1 : 1) * hw;
+            py = top;
+          }
+        } else {
+          const face = Math.floor(rng() * 4);
+          py = rng() * h;
+          const u = rng() * 2 - 1;
+          if (face === 0) { px = u * hw; pz = hd; }
+          else if (face === 1) { px = u * hw; pz = -hd; }
+          else if (face === 2) { px = hw; pz = u * hd; }
+          else { px = -hw; pz = u * hd; }
+        }
+        pos[i * 3] = px;
+        pos[i * 3 + 1] = py + yOffset;
+        pos[i * 3 + 2] = pz;
+
+        const isGold = rng() < 0.58;
+        if (isGold) {
+          col[i * 3] = 1.15;
+          col[i * 3 + 1] = 0.88;
+          col[i * 3 + 2] = 0.34;
+        } else {
+          col[i * 3] = 0.34;
+          col[i * 3 + 1] = 0.56;
+          col[i * 3 + 2] = 1.25;
+        }
+        sz[i] = 1.4 + rng() * 2.5;
+        ph[i] = rng() * Math.PI * 2;
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
+      geo.setAttribute("aSize", new THREE.BufferAttribute(sz, 1));
+      geo.setAttribute("aPhase", new THREE.BufferAttribute(ph, 1));
+
+      const mat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uRealTime: sharedUniforms.uRealTime,
+          uPixelRatio: sharedUniforms.uPixelRatio,
+          uPointScale: sharedUniforms.uPointScale,
+          uBoxGlow: sharedUniforms.uBoxGlow,
+        },
+        vertexShader: /* glsl */ `
+          attribute vec3 aColor;
+          attribute float aSize;
+          attribute float aPhase;
+          uniform float uRealTime;
+          uniform float uPixelRatio;
+          uniform float uPointScale;
+          uniform float uBoxGlow;
+          varying vec3 vColor;
+          varying float vAlpha;
+
+          void main() {
+            vColor = aColor;
+            float tw = 0.45 + 0.55 * sin(uRealTime * 2.8 + aPhase);
+            vAlpha = (0.18 + 0.22 * uBoxGlow) * tw;
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            gl_Position = projectionMatrix * mv;
+            gl_PointSize = clamp(aSize * uPixelRatio * uPointScale * (12.0 / max(-mv.z, 1.0)), 1.0, 8.0);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          varying vec3 vColor;
+          varying float vAlpha;
+          void main() {
+            float d = length(gl_PointCoord - 0.5) * 2.0;
+            if (d >= 1.0) discard;
+            float g = pow(smoothstep(1.0, 0.0, d), 2.8);
+            gl_FragColor = vec4(vColor * 0.85, g * vAlpha);
+          }
+        `,
+      });
+      return new THREE.Points(geo, mat);
+    }
+
+    boxBaseGroup.add(createBoxEdgeDust(BOX_W, BOX_H, BOX_D, 420, 101));
+
+    // --- 5B. Gift Box Lid + Cross-Ribbons + Sculpted 3D Golden Bow ---
+    const boxLidGroup = new THREE.Group();
+    boxLidGroup.position.set(0, LID_CLOSED_Y, 0);
+    giftRoot.add(boxLidGroup);
+
+    const lidPolkaMat = createCobaltPolkaMaterial(true);
+
+    // Lid geometry built so y = 0 is the exact bottom skirt edge (sits flat on water y = 0!)
+    const lidTopGeo = new THREE.BoxGeometry(LID_W, LID_H, LID_D);
+    lidTopGeo.translate(0, LID_H * 0.5, 0);
+    const lidMesh = new THREE.Mesh(lidTopGeo, lidPolkaMat);
+    boxLidGroup.add(lidMesh);
+
+    // Thick metallic gold cross-ribbons on lid top & all 4 lid skirt sides
+    addRibbonStrip(RIB_W, RIB_T, LID_D + RIB_T * 1.4, 0, LID_H + RIB_T * 0.45, 0, boxLidGroup);
+    addRibbonStrip(LID_W + RIB_T * 1.4, RIB_T, RIB_W, 0, LID_H + RIB_T * 0.45, 0, boxLidGroup);
+    addRibbonStrip(RIB_W, LID_H + RIB_T * 0.6, RIB_T, 0, LID_H * 0.5, LID_D * 0.5 + RIB_T * 0.4, boxLidGroup);
+    addRibbonStrip(RIB_W, LID_H + RIB_T * 0.6, RIB_T, 0, LID_H * 0.5, -(LID_D * 0.5 + RIB_T * 0.4), boxLidGroup);
+    addRibbonStrip(RIB_T, LID_H + RIB_T * 0.6, RIB_W, LID_W * 0.5 + RIB_T * 0.4, LID_H * 0.5, 0, boxLidGroup);
+    addRibbonStrip(RIB_T, LID_H + RIB_T * 0.6, RIB_W, -(LID_W * 0.5 + RIB_T * 0.4), LID_H * 0.5, 0, boxLidGroup);
+
+    // Procedurally sculpted 3D Golden Ribbon Bow on top of the lid
+    function createBowLoopGeometry({ length, height, width, archLift = 0.0 }) {
+      const segU = 38;
+      const segV = 8;
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+
+      for (let i = 0; i <= segU; i++) {
+        const t = i / segU; // 0 -> 1 around closed loop
+        const theta = t * Math.PI * 2;
+        // Teardrop / sculpted silk ribbon loop curve in local (r, y)
+        const sinH = Math.sin(t * Math.PI);
+        const r = length * Math.pow(sinH, 0.78);
+        const y = height * (0.52 - 0.52 * Math.cos(theta)) + archLift * sinH + 0.06 * sinH;
+        // Forward-backward subtle thickness curve along loop
+        const zCurve = 0.16 * length * Math.sin(theta) * Math.pow(sinH, 0.6);
+
+        // Approximate tangent for ribbon binormal
+        const dt = 0.004;
+        const t2 = Math.min(1, t + dt);
+        const th2 = t2 * Math.PI * 2;
+        const sinH2 = Math.sin(t2 * Math.PI);
+        const r2 = length * Math.pow(sinH2, 0.78);
+        const y2 = height * (0.52 - 0.52 * Math.cos(th2)) + archLift * sinH2 + 0.06 * sinH2;
+        const z2 = 0.16 * length * Math.sin(th2) * Math.pow(sinH2, 0.6);
+
+        const tang = new THREE.Vector3(r2 - r, y2 - y, z2 - zCurve).normalize();
+        const side = new THREE.Vector3(0, 0, 1);
+        const ribUp = new THREE.Vector3().crossVectors(tang, side).normalize();
+        const ribWidthDir = new THREE.Vector3().crossVectors(ribUp, tang).normalize();
+
+        // Ribbon pinches elegantly at knot (t = 0, 1) and flares lushly at loop crest (t = 0.5)
+        const localW = width * (0.24 + 0.76 * Math.pow(sinH, 0.65));
+
+        for (let j = 0; j <= segV; j++) {
+          const v = j / segV; // 0..1 across ribbon width
+          const wOff = (v - 0.5) * localW;
+          // Gentle transverse silk cupping across ribbon width
+          const cup = 0.045 * (1.0 - 4.0 * (v - 0.5) * (v - 0.5)) * sinH;
+
+          const px = r + ribWidthDir.x * wOff + ribUp.x * cup;
+          const py = y + ribWidthDir.y * wOff + ribUp.y * cup;
+          const pz = zCurve + ribWidthDir.z * wOff + ribUp.z * cup;
+
+          positions.push(px, py, pz);
+          uvs.push(v, t);
+        }
+      }
+
+      for (let i = 0; i < segU; i++) {
+        for (let j = 0; j < segV; j++) {
+          const a = i * (segV + 1) + j;
+          const b = (i + 1) * (segV + 1) + j;
+          const c = (i + 1) * (segV + 1) + (j + 1);
+          const d = i * (segV + 1) + (j + 1);
+          indices.push(a, b, d, b, c, d);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function createBowTailGeometry(length, width) {
+      const segU = 18;
+      const segV = 4;
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+
+      for (let i = 0; i <= segU; i++) {
+        const t = i / segU;
+        const x = 0.1 + t * length;
+        const y = 0.16 * Math.pow(1 - t, 1.8) + 0.04 * Math.sin(t * Math.PI * 1.4);
+        const z = 0.16 * Math.sin(t * Math.PI * 0.9);
+        const localW = width * (0.42 + 0.58 * Math.pow(t, 0.5));
+        for (let j = 0; j <= segV; j++) {
+          const v = j / segV;
+          // Dovetail swallowtail tip notch at the end of the ribbon tail
+          const notch = t > 0.84 ? (1.0 - Math.abs(v - 0.5) * 2.0) * 0.14 * ((t - 0.84) / 0.16) : 0.0;
+          positions.push(x - notch, y, z + (v - 0.5) * localW);
+          uvs.push(v, t);
+        }
+      }
+
+      for (let i = 0; i < segU; i++) {
+        for (let j = 0; j < segV; j++) {
+          const a = i * (segV + 1) + j;
+          const b = (i + 1) * (segV + 1) + j;
+          const c = (i + 1) * (segV + 1) + (j + 1);
+          const d = i * (segV + 1) + (j + 1);
+          indices.push(a, b, d, b, c, d);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    const bowGroup = new THREE.Group();
+    bowGroup.position.set(0, LID_H + RIB_T * 0.75, 0);
+    boxLidGroup.add(bowGroup);
+
+    const bowSpecs = [
+      // 4 lush primary outer loops
+      { angle: 0.28, tiltZ: 0.08, length: 0.86, height: 0.56, width: 0.36, archLift: 0.05 },
+      { angle: Math.PI + 0.28, tiltZ: 0.08, length: 0.86, height: 0.56, width: 0.36, archLift: 0.05 },
+      { angle: -0.34, tiltZ: 0.12, length: 0.78, height: 0.49, width: 0.32, archLift: 0.03 },
+      { angle: Math.PI - 0.34, tiltZ: 0.12, length: 0.78, height: 0.49, width: 0.32, archLift: 0.03 },
+      // 2 elevated cross-accent loops so bow looks rich from 90° and 180° orbit views too
+      { angle: Math.PI * 0.5 + 0.18, tiltZ: 0.15, length: 0.68, height: 0.58, width: 0.30, archLift: 0.09 },
+      { angle: -Math.PI * 0.5 + 0.18, tiltZ: 0.15, length: 0.68, height: 0.58, width: 0.30, archLift: 0.09 },
+    ];
+
+    bowSpecs.forEach((spec) => {
+      const loopMesh = new THREE.Mesh(createBowLoopGeometry(spec), goldRibbonMat);
+      loopMesh.rotation.y = spec.angle;
+      loopMesh.rotation.z = spec.tiltZ;
+      bowGroup.add(loopMesh);
+    });
+
+    // Central sculpted golden knot cushion
+    const knotGeo = new THREE.SphereGeometry(0.21, 20, 16);
+    knotGeo.scale(1.12, 0.88, 1.02);
+    const knotMesh = new THREE.Mesh(knotGeo, goldRibbonMat);
+    knotMesh.position.y = 0.18;
+    bowGroup.add(knotMesh);
+
+    // 2 flowing golden ribbon tails draping across lid top
+    const tailGeo = createBowTailGeometry(0.88, 0.26);
+    const tail1 = new THREE.Mesh(tailGeo, goldRibbonMat);
+    tail1.rotation.y = 0.62;
+    bowGroup.add(tail1);
+    const tail2 = new THREE.Mesh(tailGeo, goldRibbonMat);
+    tail2.rotation.y = Math.PI + 0.68;
+    bowGroup.add(tail2);
+
+    boxLidGroup.add(createBoxEdgeDust(LID_W, LID_H, LID_D, 180, 202));
+
+    // --- 5C. Interior Volumetric Golden Light (#ffd86b), Seam Leak & Rising Sparkles ---
+    // Phase 1 golden seam light leaking beneath closed lid
+    const seamGlowGeo = new THREE.CylinderGeometry(BOX_W * 0.78, BOX_W * 0.78, 0.16, 4, 1, true);
+    seamGlowGeo.rotateY(Math.PI / 4);
+    const seamGlowMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uRealTime: sharedUniforms.uRealTime,
+        uIntensity: { value: 0.6 },
+      },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uRealTime;
+        uniform float uIntensity;
+        varying vec2 vUv;
+        void main() {
+          float vFade = sin(vUv.y * 3.14159265);
+          float shimmer = 0.86 + 0.14 * sin(vUv.x * 25.13 + uRealTime * 4.5);
+          vec3 col = mix(vec3(1.0, 0.68, 0.16), vec3(1.0, 0.88, 0.52), vFade);
+          gl_FragColor = vec4(col * 0.92, vFade * vFade * shimmer * uIntensity);
+        }
+      `,
+    });
+    const seamGlowMesh = new THREE.Mesh(seamGlowGeo, seamGlowMat);
+    seamGlowMesh.position.y = BOX_H - 0.04;
+    boxBaseGroup.add(seamGlowMesh);
+
+    // Intense glowing core light bed inside the hollow open box
+    const corePlaneGeo = new THREE.PlaneGeometry(BOX_W - 0.16, BOX_D - 0.16);
+    corePlaneGeo.rotateX(-Math.PI / 2);
+    const corePlaneMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uRealTime: sharedUniforms.uRealTime,
+        uIntensity: { value: 0.0 },
+      },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uRealTime;
+        uniform float uIntensity;
+        varying vec2 vUv;
+        void main() {
+          vec2 p = (vUv - 0.5) * 2.0;
+          float d = length(p);
+          float core = pow(smoothstep(1.0, 0.0, clamp(d, 0.0, 1.0)), 1.75);
+          float pulse = 0.92 + 0.08 * sin(uRealTime * 4.2);
+          vec3 col = mix(vec3(1.0, 0.66, 0.16), vec3(1.0, 0.90, 0.56), core);
+          gl_FragColor = vec4(col * 1.15 * pulse, core * uIntensity);
+        }
+      `,
+    });
+    const corePlane = new THREE.Mesh(corePlaneGeo, corePlaneMat);
+    corePlane.position.y = BOX_H - 0.14;
+    boxBaseGroup.add(corePlane);
+
+    // Volumetric Upward Golden Light Shafts radiating out of the open box (#ffd86b)
+    function createLightBeam(topR, botR, height, segments, rotY, strength) {
+      const geo = new THREE.CylinderGeometry(topR, botR, height, segments, 1, true);
+      geo.translate(0, height * 0.5, 0);
+      geo.rotateY(rotY);
+      const mat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uRealTime: sharedUniforms.uRealTime,
+          uIntensity: { value: 0.0 },
+          uStrength: { value: strength },
+          uReflectionPass: sharedUniforms.uReflectionPass,
+        },
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          varying vec3 vWorldPos;
+          varying vec3 vWorldNormal;
+          void main() {
+            vUv = uv;
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz;
+            vWorldNormal = normalize(mat3(modelMatrix) * normal);
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform float uRealTime;
+          uniform float uIntensity;
+          uniform float uStrength;
+          uniform float uReflectionPass;
+          varying vec2 vUv;
+          varying vec3 vWorldPos;
+          varying vec3 vWorldNormal;
+
+          void main() {
+            if (uReflectionPass > 0.5 && vWorldPos.y < -0.02) discard;
+            vec3 N = normalize(gl_FrontFacing ? vWorldNormal : -vWorldNormal);
+            vec3 V = normalize(cameraPosition - vWorldPos);
+            // Soften edges at grazing angles so volumetric shafts never look polygonal
+            float softEdge = pow(abs(dot(N, V)), 1.65);
+
+            float h = vUv.y;
+            float vertFade = smoothstep(0.0, 0.10, h) * pow(1.0 - h, 2.35);
+
+            // Animated subtle vertical golden ray curtains
+            float rays = 0.62
+                       + 0.24 * sin(vUv.x * 37.699 + uRealTime * 0.9)
+                       + 0.14 * cos(vUv.x * 62.831 - uRealTime * 1.4);
+
+            vec3 col = mix(vec3(1.0, 0.85, 0.44), vec3(0.95, 0.56, 0.12), smoothstep(0.0, 0.68, h));
+            float alpha = softEdge * vertFade * rays * uIntensity * uStrength;
+            gl_FragColor = vec4(col * 0.92, alpha);
+          }
+        `,
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.y = BOX_H - 0.16;
+      return { mesh, mat };
+    }
+
+    const innerBeam = createLightBeam(1.85, 0.94, 5.4, 24, 0, 0.17);
+    const outerBeam = createLightBeam(3.05, 1.18, 7.0, 24, 0.5, 0.085);
+    boxBaseGroup.add(innerBeam.mesh);
+    boxBaseGroup.add(outerBeam.mesh);
+
+    // Rising golden interior sparkles erupting upward when box opens (520 particles)
+    const BOX_SPARK_COUNT = 520;
+    const bsRng = createRng(303);
+    const bsStartPos = new Float32Array(BOX_SPARK_COUNT * 3);
+    const bsVel = new Float32Array(BOX_SPARK_COUNT * 3);
+    const bsPhase = new Float32Array(BOX_SPARK_COUNT);
+    const bsSize = new Float32Array(BOX_SPARK_COUNT);
+    const bsIsBurst = new Float32Array(BOX_SPARK_COUNT);
+
+    for (let i = 0; i < BOX_SPARK_COUNT; i++) {
+      const burst = i < 200 ? 1.0 : 0.0;
+      bsStartPos[i * 3] = (bsRng() - 0.5) * 1.55;
+      bsStartPos[i * 3 + 1] = BOX_H - 0.18 + bsRng() * 0.25;
+      bsStartPos[i * 3 + 2] = (bsRng() - 0.5) * 1.55;
+
+      const ang = bsRng() * Math.PI * 2;
+      const spdOut = burst > 0.5 ? (0.4 + bsRng() * 1.65) : (0.12 + bsRng() * 0.65);
+      bsVel[i * 3] = Math.cos(ang) * spdOut;
+      bsVel[i * 3 + 1] = burst > 0.5 ? (2.4 + bsRng() * 3.8) : (1.1 + bsRng() * 2.4);
+      bsVel[i * 3 + 2] = Math.sin(ang) * spdOut;
+
+      bsPhase[i] = bsRng();
+      bsSize[i] = burst > 0.5 ? (2.8 + bsRng() * 4.4) : (1.9 + bsRng() * 3.2);
+      bsIsBurst[i] = burst;
+    }
+
+    const boxSparkGeo = new THREE.BufferGeometry();
+    boxSparkGeo.setAttribute("position", new THREE.BufferAttribute(bsStartPos, 3));
+    boxSparkGeo.setAttribute("aVel", new THREE.BufferAttribute(bsVel, 3));
+    boxSparkGeo.setAttribute("aPhase", new THREE.BufferAttribute(bsPhase, 1));
+    boxSparkGeo.setAttribute("aSize", new THREE.BufferAttribute(bsSize, 1));
+    boxSparkGeo.setAttribute("aIsBurst", new THREE.BufferAttribute(bsIsBurst, 1));
+
+    const boxSparkMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTime: sharedUniforms.uTime,
+        uPixelRatio: sharedUniforms.uPixelRatio,
+        uPointScale: sharedUniforms.uPointScale,
+        uOpenFactor: sharedUniforms.uOpenFactor,
+      },
+      vertexShader: /* glsl */ `
+        attribute vec3 aVel;
+        attribute float aPhase;
+        attribute float aSize;
+        attribute float aIsBurst;
+
+        uniform float uTime;
+        uniform float uPixelRatio;
+        uniform float uPointScale;
+        uniform float uOpenFactor;
+
+        varying float vAlpha;
+        varying float vWarmth;
+
+        void main() {
+          vec3 p = position;
+          float alpha = 0.0;
+          vWarmth = aPhase;
+
+          if (aIsBurst > 0.5) {
+            // Opening eruption burst right at t = 1.5s .. 3.8s
+            float age = uTime - 1.52 - aPhase * 0.42;
+            if (age > 0.0 && age < 2.2) {
+              float life = age / 2.2;
+              p += aVel * (1.0 - exp(-2.1 * age)) * 0.95;
+              p.y -= 0.45 * age * age;
+              p.x += sin(age * 4.2 + aPhase * 24.0) * 0.14 * life;
+              p.z += cos(age * 3.8 + aPhase * 19.0) * 0.14 * life;
+              alpha = smoothstep(0.0, 0.08, life) * pow(1.0 - life, 1.45) * 1.15;
+            }
+          } else {
+            // Continuous gentle golden ember stream rising out of open box
+            float cycle = fract(uTime * 0.36 + aPhase);
+            float age = cycle * 2.75;
+            p.x += aVel.x * age + sin(uTime * 1.9 + aPhase * 20.0) * 0.18 * cycle;
+            p.y += aVel.y * age * 0.85;
+            p.z += aVel.z * age + cos(uTime * 1.7 + aPhase * 17.0) * 0.18 * cycle;
+            float env = smoothstep(0.0, 0.12, cycle) * pow(1.0 - cycle, 1.55);
+            float twinkle = 0.58 + 0.42 * sin(uTime * 9.5 + aPhase * 41.0);
+            alpha = env * twinkle * uOpenFactor * 0.95;
+          }
+
+          vAlpha = alpha * 0.58;
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * mv;
+          float sz = aSize * uPixelRatio * uPointScale * (12.0 / max(-mv.z, 1.0));
+          gl_PointSize = vAlpha > 0.004 ? clamp(sz, 1.2, 13.0) : 0.0;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying float vAlpha;
+        varying float vWarmth;
+        void main() {
+          if (vAlpha < 0.005) discard;
+          float d = length(gl_PointCoord - 0.5) * 2.0;
+          if (d >= 1.0) discard;
+          float edge = smoothstep(1.0, 0.0, d);
+          float core = pow(edge, 3.6);
+          float halo = pow(edge, 1.8) * 0.28;
+          vec3 col = mix(vec3(1.0, 0.76, 0.26), vec3(1.0, 0.95, 0.72), core * 0.65 + vWarmth * 0.2);
+          gl_FragColor = vec4(col * 1.05, (core + halo) * vAlpha);
+        }
+      `,
+    });
+    const boxSparkPoints = new THREE.Points(boxSparkGeo, boxSparkMat);
+    scene.add(boxSparkPoints);
+
+    // =========================================================================
+    // 6. NINE 3D SCULPTURAL FIREWORKS + CURVED ROCKET LAUNCH TRAILS
+    // =========================================================================
+    // 9 visually distinct bursts cleanly separated across genuine 3D (X, Y, Z) space
+    const FIREWORK_SPECS = [
+      {
+        id: 0,
+        name: "Tilted Cyan Ring + Warm Starburst",
+        pos: new THREE.Vector3(-3.35, 6.05, 1.65),
+        ctrlOffset: new THREE.Vector3(-1.75, 3.1, 1.0),
+        flightDur: 0.72,
+        radius: 1.52,
+        kind: "cyanRingStarburst",
+      },
+      {
+        id: 1,
+        name: "Golden Weeping Willow",
+        pos: new THREE.Vector3(3.35, 7.25, -1.55),
+        ctrlOffset: new THREE.Vector3(1.7, 3.8, -0.95),
+        flightDur: 0.76,
+        radius: 1.72,
+        kind: "goldenWillow",
+      },
+      {
+        id: 2,
+        name: "Magenta-Pink Chrysanthemum Sphere",
+        pos: new THREE.Vector3(-0.42, 8.15, -2.25),
+        ctrlOffset: new THREE.Vector3(-0.15, 4.3, -1.35),
+        flightDur: 0.78,
+        radius: 1.82,
+        kind: "magentaChrysanthemum",
+      },
+      {
+        id: 3,
+        name: "Deep Crimson Dense Radial Burst",
+        pos: new THREE.Vector3(-4.10, 7.95, -1.35),
+        ctrlOffset: new THREE.Vector3(-2.1, 4.2, -0.8),
+        flightDur: 0.74,
+        radius: 1.48,
+        kind: "crimsonRadial",
+      },
+      {
+        id: 4,
+        name: "Violet Multi-Petal Lotus",
+        pos: new THREE.Vector3(3.30, 5.05, 1.85),
+        ctrlOffset: new THREE.Vector3(1.72, 2.75, 1.05),
+        flightDur: 0.70,
+        radius: 1.48,
+        kind: "violetLotus",
+      },
+      {
+        id: 5,
+        name: "Emerald Ring + Glowing Pink Core",
+        pos: new THREE.Vector3(-1.45, 4.65, -2.15),
+        ctrlOffset: new THREE.Vector3(-0.85, 2.4, -1.2),
+        flightDur: 0.68,
+        radius: 1.35,
+        kind: "emeraldPinkRing",
+      },
+      {
+        id: 6,
+        name: "Warm Golden Halo + Luminous White Center",
+        pos: new THREE.Vector3(1.72, 8.35, 1.72),
+        ctrlOffset: new THREE.Vector3(0.92, 4.4, 1.0),
+        flightDur: 0.76,
+        radius: 1.42,
+        kind: "goldenHaloWhite",
+      },
+      {
+        id: 7,
+        name: "Ice-Blue & White Sparkling Dandelion",
+        pos: new THREE.Vector3(-0.18, 6.25, 2.45),
+        ctrlOffset: new THREE.Vector3(-0.12, 3.2, 1.45),
+        flightDur: 0.72,
+        radius: 1.56,
+        kind: "iceDandelion",
+      },
+      {
+        id: 8,
+        name: "Soft Cyan-Aqua Airy Starburst",
+        pos: new THREE.Vector3(4.15, 8.05, 0.95),
+        ctrlOffset: new THREE.Vector3(2.15, 4.2, 0.6),
+        flightDur: 0.70,
+        radius: 1.48,
+        kind: "aquaAiryStarburst",
+      },
+    ];
+
+    // Precompute exact launch & burst times
+    FIREWORK_SPECS.forEach((fw, i) => {
+      fw.launchTime = launchTime(i);
+      fw.burstTime = fw.launchTime + fw.flightDur;
+      // Gently dissolve as the Golden Spiral Dahlia ignites at t = 10.5s
+      fw.fadeStart = 10.15 + i * 0.14;
+      fw.fadeEnd = 11.95 + i * 0.16;
+    });
+
+    // --- 6A. Curved 3D Rocket Comet Trails (9 rockets * 76 sparks = 684 particles) ---
+    const ROCKET_SPARKS_PER = 76;
+    const TOTAL_ROCKET_SPARKS = FIREWORK_SPECS.length * ROCKET_SPARKS_PER;
+    const rRng = createRng(404);
+
+    const rStart = new Float32Array(TOTAL_ROCKET_SPARKS * 3);
+    const rCtrl = new Float32Array(TOTAL_ROCKET_SPARKS * 3);
+    const rEnd = new Float32Array(TOTAL_ROCKET_SPARKS * 3);
+    const rTiming = new Float32Array(TOTAL_ROCKET_SPARKS * 3); // [launchTime, flightDur, tailFrac]
+    const rJitter = new Float32Array(TOTAL_ROCKET_SPARKS * 3);
+    const rSize = new Float32Array(TOTAL_ROCKET_SPARKS);
+
+    for (let i = 0; i < FIREWORK_SPECS.length; i++) {
+      const fw = FIREWORK_SPECS[i];
+      const sx = (rRng() - 0.5) * 0.35;
+      const sy = 1.62;
+      const sz = (rRng() - 0.5) * 0.35;
+      const cx = sx + fw.ctrlOffset.x;
+      const cy = sy + fw.ctrlOffset.y;
+      const cz = sz + fw.ctrlOffset.z;
+
+      for (let j = 0; j < ROCKET_SPARKS_PER; j++) {
+        const idx = i * ROCKET_SPARKS_PER + j;
+        const isHead = j < 2;
+        const tailFrac = isHead ? 0.0 : (j - 1) / (ROCKET_SPARKS_PER - 2);
+
+        rStart[idx * 3] = sx;
+        rStart[idx * 3 + 1] = sy;
+        rStart[idx * 3 + 2] = sz;
+
+        rCtrl[idx * 3] = cx;
+        rCtrl[idx * 3 + 1] = cy;
+        rCtrl[idx * 3 + 2] = cz;
+
+        rEnd[idx * 3] = fw.pos.x;
+        rEnd[idx * 3 + 1] = fw.pos.y;
+        rEnd[idx * 3 + 2] = fw.pos.z;
+
+        rTiming[idx * 3] = fw.launchTime;
+        rTiming[idx * 3 + 1] = fw.flightDur;
+        rTiming[idx * 3 + 2] = tailFrac;
+
+        const spread = isHead ? 0.012 : (0.04 + tailFrac * 0.14);
+        rJitter[idx * 3] = (rRng() - 0.5) * spread;
+        rJitter[idx * 3 + 1] = (rRng() - 0.5) * spread;
+        rJitter[idx * 3 + 2] = (rRng() - 0.5) * spread;
+
+        rSize[idx] = isHead ? (4.2 + rRng() * 1.2) : (1.5 + (1.0 - tailFrac) * 2.5);
+      }
+    }
+
+    const rocketGeo = new THREE.BufferGeometry();
+    rocketGeo.setAttribute("position", new THREE.BufferAttribute(rStart, 3));
+    rocketGeo.setAttribute("aCtrl", new THREE.BufferAttribute(rCtrl, 3));
+    rocketGeo.setAttribute("aEnd", new THREE.BufferAttribute(rEnd, 3));
+    rocketGeo.setAttribute("aTiming", new THREE.BufferAttribute(rTiming, 3));
+    rocketGeo.setAttribute("aJitter", new THREE.BufferAttribute(rJitter, 3));
+    rocketGeo.setAttribute("aSize", new THREE.BufferAttribute(rSize, 1));
+
+    const rocketMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTime: sharedUniforms.uTime,
+        uPixelRatio: sharedUniforms.uPixelRatio,
+        uPointScale: sharedUniforms.uPointScale,
+      },
+      vertexShader: /* glsl */ `
+        attribute vec3 aCtrl;
+        attribute vec3 aEnd;
+        attribute vec3 aTiming; // x: launchTime, y: flightDur, z: tailFrac
+        attribute vec3 aJitter;
+        attribute float aSize;
+
+        uniform float uTime;
+        uniform float uPixelRatio;
+        uniform float uPointScale;
+
+        varying float vAlpha;
+        varying float vTail;
+
+        void main() {
+          float tLaunch = aTiming.x;
+          float dur = aTiming.y;
+          float tailFrac = aTiming.z;
+          vTail = tailFrac;
+
+          float rawU = (uTime - tLaunch) / dur;
+          // Each tail spark trails behind the rocket head
+          float sampleU = rawU - tailFrac * 0.34;
+          float postBurst = max(0.0, rawU - 1.0);
+
+          float alpha = 0.0;
+          vec3 p = position;
+
+          if (rawU >= 0.0 && postBurst < 0.42 && sampleU >= 0.0 && sampleU <= 1.02) {
+            float u = clamp(sampleU, 0.0, 1.0);
+            // Smooth upward launch ease (fast initial kick, graceful deceleration at apex)
+            float e = 1.0 - pow(1.0 - u, 1.75);
+            float inv = 1.0 - e;
+            p = inv * inv * position + 2.0 * inv * e * aCtrl + e * e * aEnd;
+            p += aJitter * (0.4 + tailFrac * 1.4);
+            p.y -= tailFrac * tailFrac * 0.14;
+
+            float headFade = 1.0 - smoothstep(0.0, 0.08, postBurst);
+            float tailFade = (1.0 - tailFrac) * (1.0 - smoothstep(0.0, 0.42, postBurst));
+            alpha = tailFrac < 0.01 ? headFade * 1.35 : tailFade * 0.78;
+            alpha *= smoothstep(0.0, 0.04, u);
+          }
+
+          vAlpha = alpha * 0.65;
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * mv;
+          float sz = aSize * uPixelRatio * uPointScale * (13.0 / max(-mv.z, 1.0));
+          gl_PointSize = vAlpha > 0.004 ? clamp(sz, 1.0, 14.0) : 0.0;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying float vAlpha;
+        varying float vTail;
+        void main() {
+          if (vAlpha < 0.005) discard;
+          float d = length(gl_PointCoord - 0.5) * 2.0;
+          if (d >= 0.88) discard;
+          float edge = smoothstep(0.88, 0.0, d);
+          float core = pow(edge, 4.2);
+          float halo = pow(edge, 2.5) * 0.20;
+          vec3 col = mix(vec3(1.0, 0.90, 0.62), vec3(1.0, 0.66, 0.18), vTail);
+          gl_FragColor = vec4(col * 0.95, (core + halo) * vAlpha);
+        }
+      `,
+    });
+    const rocketPoints = new THREE.Points(rocketGeo, rocketMat);
+    rocketPoints.frustumCulled = false;
+    scene.add(rocketPoints);
+
+    // --- 6B. Nine 3D Sculptural Particle Fireworks (~8,100 bespoke particles) ---
+    const fwRng = createRng(202709);
+    const fwData = {
+      centers: [],
+      offsets: [],
+      colors: [],
+      sizes: [],
+      timings: [], // [burstTime, fadeStart, fadeEnd]
+      meta: [],    // [droopFactor, twinklePhase, radialFrac]
+    };
+
+    function pushFwParticle(center, offset, color, size, fw, droop, radialFrac) {
+      fwData.centers.push(center.x, center.y, center.z);
+      fwData.offsets.push(offset.x, offset.y, offset.z);
+      fwData.colors.push(color.r, color.g, color.b);
+      fwData.sizes.push(size);
+      fwData.timings.push(fw.burstTime, fw.fadeStart, fw.fadeEnd);
+      fwData.meta.push(droop, fwRng() * Math.PI * 2, radialFrac);
+    }
+
+    function applyTilt(v, rx, ry, rz) {
+      const e = new THREE.Euler(rx, ry, rz, "XYZ");
+      return v.clone().applyEuler(e);
+    }
+
+    function fibDir(k, n) {
+      const y = 1 - ((k + 0.5) / n) * 2;
+      const r = Math.sqrt(Math.max(0, 1 - y * y));
+      const a = k * GOLDEN_ANGLE;
+      return new THREE.Vector3(r * Math.cos(a), y, r * Math.sin(a));
+    }
+
+    // Build all 9 sculptural fireworks
+    FIREWORK_SPECS.forEach((fw) => {
+      const R = fw.radius;
+      const tmp = new THREE.Vector3();
+
+      if (fw.kind === "cyanRingStarburst") {
+        // 1. Tilted cyan ring with a bright warm white/gold inner starburst
+        const cyanA = new THREE.Color("#29f2ff");
+        const cyanB = new THREE.Color("#88fbff");
+        const whiteWarm = new THREE.Color("#fff9ea");
+        const goldWarm = new THREE.Color("#ffd86b");
+
+        // Sculpted double-braid tilted cyan ring (420 pts)
+        for (let i = 0; i < 420; i++) {
+          const ang = (i / 420) * Math.PI * 2 + (fwRng() - 0.5) * 0.04;
+          const ringLayer = i % 2 === 0 ? 1.0 : 0.87;
+          const r = R * ringLayer + (fwRng() - 0.5) * 0.14;
+          const thickness = (fwRng() - 0.5) * 0.12;
+          tmp.set(Math.cos(ang) * r, thickness, Math.sin(ang) * r);
+          const tilted = applyTilt(tmp, 0.62, 0.18, -0.46);
+          const c = cyanA.clone().lerp(cyanB, fwRng());
+          pushFwParticle(fw.pos, tilted, c, 2.7 + fwRng() * 2.4, fw, 0.04, 1.0);
+        }
+        // Subtle radiating micro-fringe sparks off the cyan ring (140 pts)
+        for (let i = 0; i < 140; i++) {
+          const ang = (i / 140) * Math.PI * 2;
+          const r = R * (0.95 + fwRng() * 0.24);
+          tmp.set(Math.cos(ang) * r, (fwRng() - 0.5) * 0.18, Math.sin(ang) * r);
+          const tilted = applyTilt(tmp, 0.62, 0.18, -0.46);
+          pushFwParticle(fw.pos, tilted, cyanB, 1.8 + fwRng() * 1.6, fw, 0.07, 1.0);
+        }
+        // Bright warm white/gold 3D inner starburst (340 pts across 28 rays)
+        const rays = 28;
+        for (let k = 0; k < rays; k++) {
+          const dir = fibDir(k, rays);
+          for (let s = 1; s <= 12; s++) {
+            const frac = s / 12;
+            const len = R * 0.62 * frac + (fwRng() - 0.5) * 0.04;
+            const offset = dir.clone().multiplyScalar(len);
+            const c = whiteWarm.clone().lerp(goldWarm, frac * 0.85);
+            const sz = (1.0 - frac * 0.35) * (3.6 + fwRng() * 1.8);
+            pushFwParticle(fw.pos, offset, c, sz, fw, 0.03, frac);
+          }
+        }
+      } else if (fw.kind === "goldenWillow") {
+        // 2. Drooping golden weeping-willow / umbrella arc trails (960 pts)
+        const hotTip = new THREE.Color("#fff4cc");
+        const midGold = new THREE.Color("#ffd766");
+        const deepAmber = new THREE.Color("#ff9d2e");
+        const arms = 42;
+        const ptsPerArm = 22;
+        for (let k = 0; k < arms; k++) {
+          const a = k * GOLDEN_ANGLE;
+          const elev = 0.08 + (1.0 - (k + 0.5) / arms) * 0.88; // dome canopy
+          const horiz = Math.sqrt(Math.max(0.05, 1.0 - elev * elev * 0.72));
+          const dirX = Math.cos(a) * horiz;
+          const dirZ = Math.sin(a) * horiz;
+          const armScale = R * (0.82 + fwRng() * 0.28);
+
+          for (let s = 1; s <= ptsPerArm; s++) {
+            const frac = s / ptsPerArm;
+            // Umbrella parabolic weeping arch
+            const px = dirX * armScale * frac;
+            const pz = dirZ * armScale * frac;
+            const py = elev * armScale * frac * 0.92 - Math.pow(frac, 2.25) * R * 0.98;
+            tmp.set(
+              px + (fwRng() - 0.5) * 0.05,
+              py + (fwRng() - 0.5) * 0.05,
+              pz + (fwRng() - 0.5) * 0.05
+            );
+            const c = frac > 0.78
+              ? midGold.clone().lerp(hotTip, (frac - 0.78) / 0.22)
+              : deepAmber.clone().lerp(midGold, frac / 0.78);
+            const sz = (1.6 + frac * 2.5) * (0.85 + fwRng() * 0.35);
+            // Higher droopFactor for realistic weeping gravity drift
+            pushFwParticle(fw.pos, tmp, c, sz, fw, 0.34 * frac * frac, frac);
+          }
+        }
+      } else if (fw.kind === "magentaChrysanthemum") {
+        // 3. Large magenta-pink chrysanthemum sphere (1,080 pts)
+        const coreWhite = new THREE.Color("#ffe8f7");
+        const hotPink = new THREE.Color("#ff52b8");
+        const deepMagenta = new THREE.Color("#ff1f8e");
+        const rays = 64;
+        const ptsPerRay = 16;
+        for (let k = 0; k < rays; k++) {
+          const dir = fibDir(k, rays);
+          const rayR = R * (0.86 + fwRng() * 0.22);
+          for (let s = 1; s <= ptsPerRay; s++) {
+            const frac = s / ptsPerRay;
+            const offset = dir.clone().multiplyScalar(rayR * Math.pow(frac, 0.88));
+            offset.y -= Math.pow(frac, 2.0) * 0.22; // delicate chrysanthemum petal arch
+            const c = frac < 0.25
+              ? coreWhite.clone().lerp(hotPink, frac / 0.25)
+              : frac > 0.82
+                ? hotPink.clone().lerp(coreWhite, (frac - 0.82) / 0.18)
+                : deepMagenta.clone().lerp(hotPink, fwRng() * 0.65);
+            const sz = (frac > 0.84 ? 4.4 : 2.1 + frac * 1.8) * (0.85 + fwRng() * 0.35);
+            pushFwParticle(fw.pos, offset, c, sz, fw, 0.12 * frac, frac);
+          }
+        }
+      } else if (fw.kind === "crimsonRadial") {
+        // 4. Deep crimson-red dense radial burst (880 pts)
+        const ruby = new THREE.Color("#e8123c");
+        const scarlet = new THREE.Color("#ff3558");
+        const ember = new THREE.Color("#ff9d6e");
+        const rays = 58;
+        const ptsPerRay = 14;
+        for (let k = 0; k < rays; k++) {
+          const dir = fibDir(k, rays);
+          const rayR = R * (0.72 + fwRng() * 0.36);
+          for (let s = 1; s <= ptsPerRay; s++) {
+            const frac = s / ptsPerRay;
+            const offset = dir.clone().multiplyScalar(rayR * frac);
+            offset.x += (fwRng() - 0.5) * 0.04;
+            offset.y += (fwRng() - 0.5) * 0.04;
+            offset.z += (fwRng() - 0.5) * 0.04;
+            const c = frac < 0.28
+              ? ember.clone().lerp(scarlet, frac / 0.28)
+              : scarlet.clone().lerp(ruby, (frac - 0.28) / 0.72);
+            const sz = (3.4 - frac * 1.1) * (0.85 + fwRng() * 0.45);
+            pushFwParticle(fw.pos, offset, c, sz, fw, 0.09 * frac, frac);
+          }
+        }
+      } else if (fw.kind === "violetLotus") {
+        // 5. Violet/purple multi-petal lotus/flower burst (920 pts)
+        const deepViolet = new THREE.Color("#7f35ff");
+        const electricOrchid = new THREE.Color("#c578ff");
+        const pearlLav = new THREE.Color("#f5e0ff");
+
+        const petals = 8;
+        // 2 cupped 3D lotus layers (outer 8 petals + inner rotated 8 petals)
+        for (let layer = 0; layer < 2; layer++) {
+          const layerScale = layer === 0 ? 1.0 : 0.66;
+          const angleOff = layer === 0 ? 0 : Math.PI / petals;
+          const cupDepth = layer === 0 ? 0.48 : 0.72;
+          const count = layer === 0 ? 480 : 300;
+          for (let i = 0; i < count; i++) {
+            const petalIdx = i % petals;
+            const u = fwRng(); // 0..1 along petal outline/fill
+            const side = (fwRng() - 0.5) * 2.0;
+            const baseAng = (petalIdx / petals) * Math.PI * 2 + angleOff;
+            // Pointed lotus petal silhouette width profile
+            const petalHalfAngle = (Math.PI / petals) * 0.86 * Math.sin(u * Math.PI);
+            const ang = baseAng + side * petalHalfAngle;
+            const r = R * layerScale * (0.14 + 0.86 * u);
+            // Cupped upward lotus curve
+            const y = Math.pow(u, 1.55) * R * cupDepth - 0.28 * R;
+            tmp.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
+            const tilted = applyTilt(tmp, 0.52, -0.35, 0.22);
+            // Highlight petal veins and rims
+            const edgeFactor = Math.abs(side);
+            const c = deepViolet.clone().lerp(electricOrchid, u * 0.7 + edgeFactor * 0.3)
+              .lerp(pearlLav, Math.pow(u, 2.4) * 0.55);
+            const sz = (2.1 + edgeFactor * 1.5 + u * 1.1) * (0.85 + fwRng() * 0.35);
+            pushFwParticle(fw.pos, tilted, c, sz, fw, 0.05 * u, u);
+          }
+        }
+        // Luminous lavender-gold stamen core (120 pts)
+        for (let i = 0; i < 120; i++) {
+          const dir = fibDir(i, 120);
+          const offset = dir.multiplyScalar(R * 0.28 * Math.pow(fwRng(), 0.5));
+          pushFwParticle(fw.pos, offset, pearlLav, 3.0 + fwRng() * 1.8, fw, 0.02, 0.2);
+        }
+      } else if (fw.kind === "emeraldPinkRing") {
+        // 6. Emerald-green ring with a glowing pink core (820 pts)
+        const emerald = new THREE.Color("#14ff82");
+        const mint = new THREE.Color("#7dffbe");
+        const hotPink = new THREE.Color("#ff47a6");
+        const softPink = new THREE.Color("#ffb5de");
+
+        // Crisp emerald outer ring (460 pts)
+        for (let i = 0; i < 460; i++) {
+          const ang = (i / 460) * Math.PI * 2;
+          const braid = Math.sin(ang * 12.0) * 0.07;
+          const r = R * (0.94 + braid) + (fwRng() - 0.5) * 0.11;
+          const thickness = (fwRng() - 0.5) * 0.13;
+          tmp.set(Math.cos(ang) * r, thickness, Math.sin(ang) * r);
+          const tilted = applyTilt(tmp, -0.48, 0.26, 0.54);
+          const c = emerald.clone().lerp(mint, fwRng() * 0.65);
+          pushFwParticle(fw.pos, tilted, c, 2.5 + fwRng() * 2.2, fw, 0.04, 1.0);
+        }
+        // Glowing dense hot-pink core sphere (360 pts)
+        for (let i = 0; i < 360; i++) {
+          const dir = fibDir(i, 360);
+          const frac = Math.pow(fwRng(), 0.55);
+          const offset = dir.multiplyScalar(R * 0.46 * frac);
+          const c = softPink.clone().lerp(hotPink, frac);
+          pushFwParticle(fw.pos, offset, c, 2.6 + (1.0 - frac) * 2.6, fw, 0.02, frac);
+        }
+      } else if (fw.kind === "goldenHaloWhite") {
+        // 7. Warm golden halo ring with a luminous white center (860 pts)
+        const goldRich = new THREE.Color("#ffcc4d");
+        const goldPale = new THREE.Color("#ffeaa3");
+        const pureWhite = new THREE.Color("#ffffff");
+
+        // Celestial golden halo ring (480 pts)
+        for (let i = 0; i < 480; i++) {
+          const ang = (i / 480) * Math.PI * 2 + (fwRng() - 0.5) * 0.03;
+          const band = i % 3 === 0 ? 1.05 : i % 3 === 1 ? 0.96 : 0.86;
+          const r = R * band + (fwRng() - 0.5) * 0.09;
+          tmp.set(Math.cos(ang) * r, (fwRng() - 0.5) * 0.09, Math.sin(ang) * r);
+          const tilted = applyTilt(tmp, 0.68, -0.22, 0.34);
+          const c = goldRich.clone().lerp(goldPale, fwRng() * 0.7);
+          pushFwParticle(fw.pos, tilted, c, 2.5 + fwRng() * 2.4, fw, 0.04, 1.0);
+        }
+        // Luminous brilliant white inner starburst core (380 pts)
+        const rays = 34;
+        for (let k = 0; k < rays; k++) {
+          const dir = fibDir(k, rays);
+          for (let s = 1; s <= 11; s++) {
+            const frac = s / 11;
+            const offset = dir.clone().multiplyScalar(R * 0.56 * frac);
+            const c = pureWhite.clone().lerp(goldPale, frac * 0.45);
+            pushFwParticle(fw.pos, offset, c, 3.8 - frac * 1.4, fw, 0.02, frac);
+          }
+        }
+      } else if (fw.kind === "iceDandelion") {
+        // 8. Ice-blue & white sparkling dandelion sphere (960 pts)
+        const iceBlue = new THREE.Color("#6cd2ff");
+        const frostWhite = new THREE.Color("#e8f8ff");
+        const pureWhite = new THREE.Color("#ffffff");
+        const stems = 52;
+        for (let k = 0; k < stems; k++) {
+          const dir = fibDir(k, stems);
+          const stemR = R * (0.9 + fwRng() * 0.16);
+          // Delicate radial stem (8 pts)
+          for (let s = 1; s <= 8; s++) {
+            const frac = s / 8;
+            const offset = dir.clone().multiplyScalar(stemR * frac);
+            const c = iceBlue.clone().lerp(frostWhite, frac * 0.7);
+            pushFwParticle(fw.pos, offset, c, 1.7 + frac * 1.4, fw, 0.05 * frac, frac);
+          }
+          // Sparkling dandelion seed-tuft crown at outer spherical tip (10 pts)
+          const tip = dir.clone().multiplyScalar(stemR);
+          for (let t = 0; t < 10; t++) {
+            const tuft = new THREE.Vector3(
+              (fwRng() - 0.5) * 0.34,
+              (fwRng() - 0.5) * 0.34,
+              (fwRng() - 0.5) * 0.34
+            );
+            const c = t < 4 ? pureWhite : frostWhite.clone().lerp(iceBlue, fwRng() * 0.6);
+            pushFwParticle(fw.pos, tip.clone().add(tuft), c, 2.2 + fwRng() * 2.5, fw, 0.07, 1.0);
+          }
+        }
+      } else if (fw.kind === "aquaAiryStarburst") {
+        // 9. Soft cyan-aqua airy starburst (780 pts)
+        const aqua = new THREE.Color("#3effe2");
+        const softCyan = new THREE.Color("#9efff5");
+        const whiteAqua = new THREE.Color("#e6fffc");
+        const rays = 36;
+        for (let k = 0; k < rays; k++) {
+          const dir = fibDir(k, rays);
+          // Alternating long & medium airy gossamer rays
+          const rayLen = R * (k % 2 === 0 ? 1.08 : 0.74) * (0.85 + fwRng() * 0.25);
+          const pts = 21;
+          for (let s = 1; s <= pts; s++) {
+            const frac = s / pts;
+            const offset = dir.clone().multiplyScalar(rayLen * Math.pow(frac, 0.92));
+            // Subtle airy spiral drift along outer half
+            offset.x += Math.sin(frac * 5.0 + k) * 0.08 * frac;
+            offset.z += Math.cos(frac * 5.0 + k) * 0.08 * frac;
+            const c = frac < 0.22
+              ? whiteAqua
+              : aqua.clone().lerp(softCyan, frac * 0.75);
+            const sz = (1.6 + Math.sin(frac * Math.PI) * 2.4) * (0.8 + fwRng() * 0.45);
+            pushFwParticle(fw.pos, offset, c, sz, fw, 0.08 * frac, frac);
+          }
+        }
+      }
+    });
+
+    const fwGeo = new THREE.BufferGeometry();
+    fwGeo.setAttribute("position", new THREE.Float32BufferAttribute(fwData.centers, 3));
+    fwGeo.setAttribute("aOffset", new THREE.Float32BufferAttribute(fwData.offsets, 3));
+    fwGeo.setAttribute("aColor", new THREE.Float32BufferAttribute(fwData.colors, 3));
+    fwGeo.setAttribute("aSize", new THREE.Float32BufferAttribute(fwData.sizes, 1));
+    fwGeo.setAttribute("aTiming", new THREE.Float32BufferAttribute(fwData.timings, 3));
+    fwGeo.setAttribute("aMeta", new THREE.Float32BufferAttribute(fwData.meta, 3));
+
+    const fwMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTime: sharedUniforms.uTime,
+        uPixelRatio: sharedUniforms.uPixelRatio,
+        uPointScale: sharedUniforms.uPointScale,
+      },
+      vertexShader: /* glsl */ `
+        attribute vec3 aOffset;
+        attribute vec3 aColor;
+        attribute float aSize;
+        attribute vec3 aTiming; // x: burstTime, y: fadeStart, z: fadeEnd
+        attribute vec3 aMeta;   // x: droopFactor, y: twinklePhase, z: radialFrac
+
+        uniform float uTime;
+        uniform float uPixelRatio;
+        uniform float uPointScale;
+
+        varying vec3 vColor;
+        varying float vAlpha;
+        varying float vFlash;
+
+        void main() {
+          float burstT = aTiming.x;
+          float fadeStart = aTiming.y;
+          float fadeEnd = aTiming.z;
+          float droop = aMeta.x;
+          float twPhase = aMeta.y;
+          float rFrac = aMeta.z;
+
+          float age = uTime - burstT;
+          float alpha = 0.0;
+          float flash = 0.0;
+          vec3 p = position;
+
+          if (age > 0.0 && uTime < fadeEnd + 0.1) {
+            // Exact specification bloom + breathing curve:
+            // out = 1 - exp(-4.6 * max(age, 0))
+            // breathe = 0.025 * sin((2*PI * age) / 2.5)
+            // scale = out * (1 + breathe * min(age, 1))
+            float outCurve = 1.0 - exp(-4.6 * max(age, 0.0));
+            float breathe = 0.025 * sin((6.28318530718 * age) / 2.5);
+            float bScale = outCurve * (1.0 + breathe * min(age, 1.0));
+
+            p = position + aOffset * bScale;
+
+            // Gentle realistic droop/settling while hanging in mid-air
+            float settleAge = min(age, 5.2);
+            p.y -= droop * (settleAge * 0.28 + settleAge * settleAge * 0.035);
+
+            // Soft breeze float shimmer
+            p.x += sin(uTime * 1.15 + twPhase) * 0.045 * rFrac * min(age, 1.0);
+            p.z += cos(uTime * 1.05 + twPhase * 1.3) * 0.045 * rFrac * min(age, 1.0);
+
+            // Initial pyrotechnic flash + dreamy mid-air twinkling
+            flash = exp(-age * 5.2);
+            float twinkle = 0.72 + 0.28 * sin(uTime * 6.8 + twPhase * 5.0);
+            float dissolve = 1.0 - smoothstep(fadeStart, fadeEnd, uTime);
+            // Stagger dissolve slightly per particle for sparkling dust vanish
+            float dustDissolve = 1.0 - smoothstep(fadeStart - 0.15 + fract(twPhase) * 0.55, fadeEnd, uTime);
+            alpha = smoothstep(0.0, 0.06, age) * twinkle * mix(dissolve, dustDissolve, 0.65);
+          }
+
+          vColor = aColor;
+          vAlpha = alpha * 0.72;
+          vFlash = flash;
+
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * mv;
+          float sz = aSize * (1.0 + flash * 0.32) * uPixelRatio * uPointScale * (14.6 / max(-mv.z, 1.0));
+          gl_PointSize = vAlpha > 0.004 ? clamp(sz, 1.2, 15.5) : 0.0;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying vec3 vColor;
+        varying float vAlpha;
+        varying float vFlash;
+        void main() {
+          if (vAlpha < 0.005) discard;
+          float d = length(gl_PointCoord - 0.5) * 2.0;
+          if (d >= 0.92) discard;
+          float edge = smoothstep(0.92, 0.0, d);
+          float core = pow(edge, 3.6);
+          float halo = pow(edge, 1.85) * 0.28;
+          // Preserve vivid saturated jewel hues; warm bright center only at tight spark core
+          vec3 hot = mix(vColor, vec3(1.0, 0.98, 0.92), core * 0.28 + vFlash * 0.32);
+          gl_FragColor = vec4(hot * (1.28 + vFlash * 0.58), (core + halo) * vAlpha);
+        }
+      `,
+    });
+    const fwPoints = new THREE.Points(fwGeo, fwMat);
+    fwPoints.frustumCulled = false;
+    scene.add(fwPoints);
+
+    // =========================================================================
+    // 7. PHASE 5 GRAND FINALE: GOLDEN FIBONACCI-SPIRAL DAHLIA (~9,400 particles)
+    // =========================================================================
+    const DAHLIA_CENTER = new THREE.Vector3(0.0, 6.15, 0.0);
+    const DAHLIA_RAYS = 264;
+    const SPARKS_PER_RAY = 33; // 264 * 33 = 8,712 petal sparks + 688 radiant core & drifting embers = 9,400!
+    const DAHLIA_CORE_SPARKS = 688;
+    const TOTAL_DAHLIA = DAHLIA_RAYS * SPARKS_PER_RAY + DAHLIA_CORE_SPARKS;
+
+    const dRng = createRng(202715);
+    const dDir = new Float32Array(TOTAL_DAHLIA * 3);
+    const dParams = new Float32Array(TOTAL_DAHLIA * 4); // [radialFrac, rayNorm, staggerDelay, isCore]
+    const dMeta = new Float32Array(TOTAL_DAHLIA * 3);   // [size, twinklePhase, colorMix]
+
+    let dIdx = 0;
+    const n = DAHLIA_RAYS;
+
+    // Exact Fibonacci-spiral directional petal vectors using golden angle (2.39996 rad)
+    for (let k = 0; k < n; k++) {
+      const a = k * 2.39996;
+      const lift = 1 - ((k + 0.5) / n) * 1.15;
+      const r = Math.sqrt(Math.max(0, Math.min(1, 1 - lift * lift)));
+      const dx = r * Math.cos(a);
+      const dy = lift;
+      const dz = r * Math.sin(a);
+
+      const rayNorm = k / n;
+      const rayLengthVar = 0.88 + 0.24 * Math.sin(k * 1.7) * 0.5 + dRng() * 0.14;
+      const rayStagger = rayNorm * 0.42;
+
+      for (let s = 0; s < SPARKS_PER_RAY; s++) {
+        const frac = (s + 0.65) / SPARKS_PER_RAY; // 0.02 .. 1.0 along petal ray
+        dDir[dIdx * 3] = dx * rayLengthVar;
+        dDir[dIdx * 3 + 1] = dy * rayLengthVar;
+        dDir[dIdx * 3 + 2] = dz * rayLengthVar;
+
+        dParams[dIdx * 4] = frac;
+        dParams[dIdx * 4 + 1] = rayNorm;
+        dParams[dIdx * 4 + 2] = rayStagger + frac * 0.22;
+        dParams[dIdx * 4 + 3] = 0.0;
+
+        // Emphasize shimmering golden petal tips & delicate inner spiral trails
+        const tipBoost = frac > 0.85 ? 1.55 : 0.72 + frac * 0.55;
+        dMeta[dIdx * 3] = (1.65 + dRng() * 1.9) * tipBoost;
+        dMeta[dIdx * 3 + 1] = dRng() * Math.PI * 2;
+        dMeta[dIdx * 3 + 2] = frac;
+        dIdx++;
+      }
+    }
+
+    // Extra radiant golden heart & drifting ember stardust cloud
+    for (let c = 0; c < DAHLIA_CORE_SPARKS; c++) {
+      const dir = fibDir(c, DAHLIA_CORE_SPARKS);
+      const spread = 0.15 + Math.pow(dRng(), 0.75) * 1.05;
+      dDir[dIdx * 3] = dir.x * spread;
+      dDir[dIdx * 3 + 1] = dir.y * spread * 0.85;
+      dDir[dIdx * 3 + 2] = dir.z * spread;
+
+      dParams[dIdx * 4] = spread;
+      dParams[dIdx * 4 + 1] = dRng();
+      dParams[dIdx * 4 + 2] = dRng() * 0.55;
+      dParams[dIdx * 4 + 3] = 1.0;
+
+      dMeta[dIdx * 3] = 2.4 + dRng() * 3.6;
+      dMeta[dIdx * 3 + 1] = dRng() * Math.PI * 2;
+      dMeta[dIdx * 3 + 2] = dRng() * 0.35;
+      dIdx++;
+    }
+
+    const dahliaGeo = new THREE.BufferGeometry();
+    dahliaGeo.setAttribute("position", new THREE.BufferAttribute(dDir, 3));
+    dahliaGeo.setAttribute("aParams", new THREE.BufferAttribute(dParams, 4));
+    dahliaGeo.setAttribute("aMeta", new THREE.BufferAttribute(dMeta, 3));
+
+    const dahliaMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTime: sharedUniforms.uTime,
+        uPixelRatio: sharedUniforms.uPixelRatio,
+        uPointScale: sharedUniforms.uPointScale,
+        uCenter: { value: DAHLIA_CENTER },
+      },
+      vertexShader: /* glsl */ `
+        attribute vec4 aParams; // x: radialFrac, y: rayNorm, z: staggerDelay, w: isCore
+        attribute vec3 aMeta;   // x: size, y: twinklePhase, z: colorMix
+
+        uniform float uTime;
+        uniform float uPixelRatio;
+        uniform float uPointScale;
+        uniform vec3 uCenter;
+
+        varying float vAlpha;
+        varying float vColorMix;
+        varying float vSparkle;
+        varying float vFlash;
+
+        void main() {
+          float frac = aParams.x;
+          float rayNorm = aParams.y;
+          float stagger = aParams.z;
+          float isCore = aParams.w;
+
+          float baseSize = aMeta.x;
+          float twPhase = aMeta.y;
+          vColorMix = aMeta.z;
+
+          float globalAge = uTime - 10.5;
+          float localAge = globalAge - stagger;
+          float alpha = 0.0;
+          float sparkle = 1.0;
+          float flash = 0.0;
+          vec3 p = uCenter;
+
+          if (localAge > 0.0 && uTime <= 15.68) {
+            // Fast lush golden dahlia bloom expanding across the sky
+            float bloom = 1.0 - exp(-2.55 * localAge);
+            float breathe = 0.028 * sin(localAge * 2.4 + rayNorm * 6.283);
+            float canopyR = isCore > 0.5 ? 1.85 : 4.65;
+
+            // Gentle hypnotic golden-spiral rotation swirl around Y
+            float swirl = 0.14 * bloom + 0.045 * localAge * (0.4 + 0.6 * frac);
+            float cs = cos(swirl);
+            float sn = sin(swirl);
+            vec3 dir = vec3(
+              position.x * cs - position.z * sn,
+              position.y,
+              position.x * sn + position.z * cs
+            );
+
+            // Particle emits along its golden-angle petal ray
+            float reach = canopyR * frac * bloom * (1.0 + breathe);
+            p = uCenter + dir * reach;
+
+            // Subtle gravity drift & organic floating gold-brocade droop
+            float driftT = max(localAge - 0.15, 0.0);
+            p.y -= (0.12 * driftT + 0.062 * driftT * driftT) * (0.32 + 0.88 * frac * frac);
+
+            // Delicate atmospheric shimmer flutter
+            p.x += sin(uTime * 1.9 + twPhase + frac * 5.0) * 0.07 * frac * min(localAge, 1.5);
+            p.z += cos(uTime * 1.7 + twPhase * 1.3 + frac * 5.0) * 0.07 * frac * min(localAge, 1.5);
+
+            // Shimmering pyrotechnic glitter wave
+            float glit = sin(uTime * 10.5 + twPhase * 9.0 + frac * 12.0);
+            sparkle = 0.45 + 0.55 * glit * glit + 0.35 * pow(max(glit, 0.0), 6.0);
+
+            flash = exp(-localAge * 4.8);
+
+            // Smooth fade-in and staggered golden stardust fade-out (13.6s .. 15.55s)
+            float fadeIn = smoothstep(0.0, 0.24, localAge);
+            float fadeStart = 13.45 + fract(twPhase * 1.73) * 0.72 + (1.0 - frac) * 0.25;
+            float fadeEnd = 15.48;
+            float fadeOut = 1.0 - smoothstep(fadeStart, fadeEnd, uTime);
+
+            // Keep center airy so individual Fibonacci spiral rays shimmer vividly instead of whiteout
+            float radialAtten = isCore > 0.5 ? 0.26 : mix(0.14, 0.44, smoothstep(0.12, 0.92, frac));
+            alpha = fadeIn * fadeOut * sparkle * radialAtten;
+          }
+
+          vAlpha = alpha;
+          vSparkle = sparkle;
+          vFlash = flash;
+
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * mv;
+          float sz = baseSize * (0.78 + 0.28 * vSparkle + flash * 0.25) * uPixelRatio * uPointScale * (11.2 / max(-mv.z, 1.0));
+          gl_PointSize = alpha > 0.004 ? clamp(sz, 1.0, 10.5) : 0.0;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying float vAlpha;
+        varying float vColorMix;
+        varying float vSparkle;
+        varying float vFlash;
+        void main() {
+          if (vAlpha < 0.005) discard;
+          float d = length(gl_PointCoord - 0.5) * 2.0;
+          if (d >= 0.92) discard;
+          float edge = smoothstep(0.92, 0.0, d);
+          float core = pow(edge, 3.8);
+          float halo = pow(edge, 1.9) * 0.24;
+
+          // Rich shimmering gold brocade palette: warm cream-gold core -> radiant gold -> deep honey amber tips
+          vec3 whiteGold = vec3(1.0, 0.92, 0.65);
+          vec3 pureGold = vec3(1.0, 0.76, 0.26);
+          vec3 honeyAmber = vec3(0.96, 0.50, 0.10);
+
+          vec3 col = mix(whiteGold, pureGold, smoothstep(0.05, 0.52, vColorMix));
+          col = mix(col, honeyAmber, smoothstep(0.52, 1.0, vColorMix));
+          col = mix(col, vec3(1.0, 0.96, 0.78), core * 0.28 + vFlash * 0.28);
+
+          gl_FragColor = vec4(col * (1.06 + vFlash * 0.42), (core + halo) * vAlpha);
+        }
+      `,
+    });
+    const dahliaPoints = new THREE.Points(dahliaGeo, dahliaMat);
+    dahliaPoints.frustumCulled = false;
+    scene.add(dahliaPoints);
+
+    // Subtle soft warm golden core aura behind the Fibonacci spiral heart
+    const dahliaHaloGeo = new THREE.PlaneGeometry(4.2, 4.2);
+    const dahliaHaloMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uIntensity: { value: 0.0 },
+        uRealTime: sharedUniforms.uRealTime,
+      },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          // Billboard plane facing camera
+          vec4 mvCenter = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+          mvCenter.xy += position.xy;
+          gl_Position = projectionMatrix * mvCenter;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uIntensity;
+        uniform float uRealTime;
+        varying vec2 vUv;
+        void main() {
+          vec2 p = (vUv - 0.5) * 2.0;
+          float d = length(p);
+          if (d >= 1.0) discard;
+          // Smooth radial edge fade to exact 0.0 -> zero square artifact
+          float g = pow(smoothstep(1.0, 0.0, d), 3.2);
+          float pulse = 0.92 + 0.08 * sin(uRealTime * 5.0);
+          vec3 col = mix(vec3(0.95, 0.56, 0.12), vec3(1.0, 0.88, 0.52), g);
+          gl_FragColor = vec4(col * 0.78, g * uIntensity * pulse);
+        }
+      `,
+    });
+    const dahliaHalo = new THREE.Mesh(dahliaHaloGeo, dahliaHaloMat);
+    dahliaHalo.position.copy(DAHLIA_CENTER);
+    scene.add(dahliaHalo);
+
+    // =========================================================================
+    // 8. CHOREOGRAPHY CONTROLLER (EXACT 16.0s LOOPING TIMELINE)
+    // =========================================================================
+    let timelineT = 0.0;
+    let realElapsed = 0.0;
+    let isPaused = false;
+    let isScrubbing = false;
+
+    // Interactive subtle mouse-hover + pointer-drag parallax
+    const parallax = {
+      dragging: false,
+      lastX: 0,
+      lastY: 0,
+      targetAz: 0,
+      targetEl: 0,
+      currentAz: 0,
+      currentEl: 0,
+      hoverAz: 0,
+      hoverEl: 0,
+    };
+
+    const lookTarget = new THREE.Vector3(0, 3.1, 0);
+
+    function computeCameraRadius() {
+      const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+      const fovRad = THREE.MathUtils.degToRad(camera.fov);
+      // Center vertical art composition with generous rippling water reflection & top margin
+      const baseR = 22.8;
+      const neededHalfWidth = 5.95;
+      const minRForWidth = neededHalfWidth / (Math.tan(fovRad * 0.5) * Math.max(aspect, 0.36));
+      return Math.max(baseR, Math.min(34.0, minRForWidth));
+    }
+
+    function updateLidTransform(t) {
+      // Phase 1 subtle anticipation micro-hover right before lid pops open
+      const preTremor =
+        smoothstep(1.02, 1.49, t) *
+        (1.0 - smoothstep(1.49, 1.54, t));
+
+      let u = 0.0;
+      if (t >= OPEN && t < 14.68) {
+        // Phase 2: Lid opens smoothly from t = 1.5s to t = 2.6s
+        u = smoothstep(OPEN, LID_OPEN_END, t);
+      } else if (t >= 14.68) {
+        // Seamless loop closing glide (14.68s .. 15.85s) back onto the box
+        u = 1.0 - smoothstep(14.68, 15.85, t);
+      }
+
+      if (u <= 0.0001) {
+        boxLidGroup.position.set(
+          Math.sin(t * 48.0) * 0.012 * preTremor,
+          LID_CLOSED_Y + 0.045 * preTremor,
+          Math.cos(t * 43.0) * 0.01 * preTremor
+        );
+        boxLidGroup.rotation.set(
+          Math.sin(t * 36.0) * 0.014 * preTremor,
+          0,
+          Math.cos(t * 40.0) * 0.018 * preTremor
+        );
+        return;
+      }
+
+      // Collision-free smooth lift, arc to left, and flat water landing at y = 0
+      const x = LID_LAND_X * smoothstep(0.14, 0.74, u);
+      const z = LID_LAND_Z * smoothstep(0.14, 0.74, u);
+      const yBase = LID_CLOSED_Y * (1.0 - smoothstep(0.56, 1.0, u));
+      const yArc = 1.24 * Math.sin(Math.PI * Math.min(1.0, u / 0.88)) * (1.0 - 0.14 * u);
+      const y = Math.max(0.0, yBase + yArc);
+
+      // Graceful mid-flight banking tilt leveling completely flat as it lands on y = 0
+      const tiltZ = 0.27 * Math.sin(Math.PI * smoothstep(0.06, 0.94, u));
+      const tiltX = -0.08 * Math.sin(Math.PI * smoothstep(0.1, 0.9, u));
+      // Subtle gentle bob on the rippling water while resting
+      const waterBob =
+        u >= 0.999 ? Math.sin(realElapsed * 1.9) * 0.012 : 0.0;
+
+      boxLidGroup.position.set(x, y + waterBob, z);
+      boxLidGroup.rotation.set(tiltX, 0, tiltZ);
+    }
+
+    function updateSceneForTime(t) {
+      sharedUniforms.uTime.value = t;
+      sharedUniforms.uRealTime.value = realElapsed;
+      crtPass.uniforms.uTime.value = realElapsed;
+
+      // 1. Lid opening / resting / seamless closing
+      updateLidTransform(t);
+
+      // Lid landing water ripple trigger (fires right as lid touches water at t = 2.52s)
+      waterUniforms.uLidSplashAge.value = t >= 2.52 && t < 6.0 ? t - 2.52 : -1.0;
+
+      // 2. Box interior glow & seam glow choreography
+      const openFactor =
+        smoothstep(OPEN, 2.08, t) * (1.0 - smoothstep(14.35, 15.65, t));
+      const anticipationGlow = 0.35 + 0.65 * smoothstep(0.0, OPEN, t);
+      const burstPulse =
+        smoothstep(1.5, 2.1, t) * (1.0 - smoothstep(2.4, 4.2, t)) * 0.45;
+      const finaleGlow =
+        smoothstep(DAHLIA_START, 11.4, t) * (1.0 - smoothstep(13.6, DAHLIA_END, t));
+
+      const boxGlow = lerp(anticipationGlow * 0.42, 1.0, openFactor) + burstPulse + finaleGlow * 0.28;
+
+      sharedUniforms.uOpenFactor.value = openFactor;
+      sharedUniforms.uBoxGlow.value = boxGlow;
+      sharedUniforms.uFinaleGlow.value = finaleGlow;
+
+      // Seam glow leaks softly while closed, fades into open glow once lid clears
+      const seamVisible = (1.0 - smoothstep(1.65, 2.15, t)) + smoothstep(15.2, 15.85, t);
+      seamGlowMat.uniforms.uIntensity.value = seamVisible * (0.28 + 0.48 * smoothstep(0.2, 1.48, t));
+
+      corePlaneMat.uniforms.uIntensity.value = openFactor * (0.82 + burstPulse * 0.42 + finaleGlow * 0.22);
+      innerBeam.mat.uniforms.uIntensity.value = openFactor * (0.76 + burstPulse * 0.55 + finaleGlow * 0.26);
+      outerBeam.mat.uniforms.uIntensity.value = openFactor * (0.68 + burstPulse * 0.45 + finaleGlow * 0.32);
+
+      // Subtle warm golden aura behind the Golden Spiral Dahlia heart
+      const dahliaIgnition =
+        smoothstep(10.35, 10.62, t) * (1.0 - smoothstep(10.85, 14.5, t));
+      dahliaHaloMat.uniforms.uIntensity.value = dahliaIgnition * 0.22 + finaleGlow * 0.14;
+
+      // Subtle dynamic bloom boost during opening burst & Grand Golden Dahlia (never blows out!)
+      bloomPass.strength = 0.54 + burstPulse * 0.10 + finaleGlow * 0.12;
+
+      // 3. Phase 4 — Exact 3D Orbit Camera Turn (t = 6.3s to 12.0s)
+      const go = smoothstep(6.3, 8.9, t) - smoothstep(9.4, 12.0, t);
+      const swayEnv = smoothstep(0.0, 0.35, t) * (1.0 - smoothstep(15.65, 16.0, t));
+      const baseAzimuth = Math.PI * go + 0.12 * Math.sin((Math.PI * 2 * t) / 6.0) * swayEnv;
+
+      // Smooth damped pointer parallax
+      if (!parallax.dragging) {
+        parallax.targetAz *= 0.94;
+        parallax.targetEl *= 0.94;
+      }
+      parallax.currentAz += (parallax.targetAz + parallax.hoverAz - parallax.currentAz) * 0.08;
+      parallax.currentEl += (parallax.targetEl + parallax.hoverEl - parallax.currentEl) * 0.08;
+
+      const azimuth = baseAzimuth + parallax.currentAz;
+      const radius = computeCameraRadius();
+      const camY = clampElevation(3.85 + parallax.currentEl * 3.0 + 0.28 * go);
+
+      // Keep waterline comfortably ~33% from bottom so water reflection has generous space above bottom controls
+      const targetY = lerp(2.72, 3.22, smoothstep(1.3, 3.8, t) * (1.0 - smoothstep(14.6, 15.9, t)));
+      lookTarget.set(0, targetY, 0);
+
+      camera.position.set(
+        Math.sin(azimuth) * radius,
+        camY,
+        Math.cos(azimuth) * radius
+      );
+      camera.lookAt(lookTarget);
+      camera.updateMatrixWorld();
+
+      // Mirror camera cleanly across y = 0 for exact real-time planar water reflection
+      reflectionCamera.position.set(camera.position.x, -camera.position.y, camera.position.z);
+      reflectionCamera.up.set(0, 1, 0);
+      reflectionCamera.lookAt(lookTarget.x, -lookTarget.y, lookTarget.z);
+      reflectionCamera.fov = camera.fov;
+      reflectionCamera.aspect = camera.aspect;
+      reflectionCamera.near = camera.near;
+      reflectionCamera.far = camera.far;
+      reflectionCamera.updateProjectionMatrix();
+      reflectionCamera.updateMatrixWorld();
+
+      waterUniforms.uReflMatrix.value.multiplyMatrices(
+        reflectionCamera.projectionMatrix,
+        reflectionCamera.matrixWorldInverse
+      );
+    }
+
+    function clampElevation(y) {
+      return Math.max(1.85, Math.min(8.6, y));
+    }
+
+    // =========================================================================
+    // 9. UI CONTROLS, TIMELINE SCRUBBER & POINTER PARALLAX
+    // =========================================================================
+    const btnReplay = document.getElementById("btn-replay");
+    const btnPause = document.getElementById("btn-toggle-pause");
+    const icoPause = document.getElementById("ico-pause-state");
+    const txtPause = document.getElementById("txt-pause-state");
+    const btnTimeline = document.getElementById("btn-toggle-timeline");
+    const scrubberPanel = document.getElementById("scrubber-panel");
+    const timelineRange = document.getElementById("timeline-range");
+    const scrubberTime = document.getElementById("scrubber-time");
+    const scrubberPhaseName = document.getElementById("scrubber-phase-name");
+    const statusLabel = document.getElementById("status-label");
+    const statusDot = document.getElementById("status-dot");
+    const poeticCaption = document.getElementById("poetic-caption");
+    const phaseTickBtns = Array.from(document.querySelectorAll("#phase-ticks button"));
+
+    function getPhaseInfo(t) {
+      if (t < OPEN) {
+        return { idx: 0, code: "01 // ANTICIPATION", name: "Phase 1 — Anticipation" };
+      }
+      if (t < LID_OPEN_END) {
+        return { idx: 1, code: "02 // LID OPENS", name: "Phase 2 — Lid Opens" };
+      }
+      if (t < 6.3) {
+        return { idx: 2, code: "03 // 9 FIREWORKS", name: "Phase 3 — 9 Sculptural Fireworks" };
+      }
+      if (t < DAHLIA_START) {
+        return { idx: 3, code: "04 // 3D ORBIT 180°", name: "Phase 4 — 3D Orbit Camera Turn" };
+      }
+      return { idx: 4, code: "05 // GOLDEN DAHLIA", name: "Phase 5 — Golden Spiral Dahlia" };
+    }
+
+    function syncHud(t) {
+      const info = getPhaseInfo(t);
+      if (statusLabel) statusLabel.textContent = info.code;
+      if (scrubberPhaseName) scrubberPhaseName.textContent = info.name;
+      if (scrubberTime) {
+        scrubberTime.textContent = `${t.toFixed(1).padStart(4, "0")}s / ${LOOP_DURATION.toFixed(1)}s`;
+      }
+      if (timelineRange && !isScrubbing) {
+        timelineRange.value = t.toFixed(2);
+      }
+      if (timelineRange) {
+        const pct = ((t / LOOP_DURATION) * 100).toFixed(2) + "%";
+        timelineRange.style.setProperty("--pct", pct);
+      }
+      phaseTickBtns.forEach((btn, i) => {
+        btn.classList.toggle("active", i === info.idx);
+      });
+      // Gently dim caption during peak fireworks so sky stays completely clear
+      if (poeticCaption) {
+        poeticCaption.classList.toggle("faded", t > 2.4 && t < 14.8);
+      }
+    }
+
+    function syncPauseUI() {
+      if (isPaused) {
+        txtPause.textContent = "Play";
+        icoPause.innerHTML = '<polygon points="7,5 19,12 7,19" />';
+        statusDot.classList.add("paused");
+      } else {
+        txtPause.textContent = "Pause";
+        icoPause.innerHTML =
+          '<rect x="6" y="5" width="4" height="14" rx="1.2" /><rect x="14" y="5" width="4" height="14" rx="1.2" />';
+        statusDot.classList.remove("paused");
+      }
+    }
+
+    btnReplay.addEventListener("click", () => {
+      timelineT = 0.0;
+      isPaused = false;
+      syncPauseUI();
+      syncHud(timelineT);
+    });
+
+    btnPause.addEventListener("click", () => {
+      isPaused = !isPaused;
+      syncPauseUI();
+    });
+
+    btnTimeline.addEventListener("click", () => {
+      const collapsed = scrubberPanel.classList.toggle("collapsed");
+      btnTimeline.classList.toggle("is-active", !collapsed);
+    });
+
+    timelineRange.addEventListener("pointerdown", () => {
+      isScrubbing = true;
+    });
+    window.addEventListener("pointerup", () => {
+      isScrubbing = false;
+    });
+    timelineRange.addEventListener("input", () => {
+      timelineT = parseFloat(timelineRange.value) || 0;
+      syncHud(timelineT);
+    });
+
+    phaseTickBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const seek = parseFloat(btn.dataset.seek);
+        if (!Number.isNaN(seek)) {
+          timelineT = seek;
+          syncHud(timelineT);
+        }
+      });
+    });
+
+    window.addEventListener("keydown", (ev) => {
+      if (ev.code === "Space" && document.activeElement?.tagName !== "BUTTON") {
+        ev.preventDefault();
+        isPaused = !isPaused;
+        syncPauseUI();
+      } else if (ev.key === "r" || ev.key === "R") {
+        timelineT = 0.0;
+        isPaused = false;
+        syncPauseUI();
+      }
+    });
+
+    // Pointer drag & gentle mouse hover parallax on canvas
+    container.addEventListener("pointerdown", (ev) => {
+      parallax.dragging = true;
+      parallax.lastX = ev.clientX;
+      parallax.lastY = ev.clientY;
+      container.classList.add("is-dragging");
+      container.setPointerCapture(ev.pointerId);
+    });
+    container.addEventListener("pointermove", (ev) => {
+      if (parallax.dragging) {
+        const dx = ev.clientX - parallax.lastX;
+        const dy = ev.clientY - parallax.lastY;
+        parallax.lastX = ev.clientX;
+        parallax.lastY = ev.clientY;
+        parallax.targetAz = Math.max(-1.25, Math.min(1.25, parallax.targetAz - dx * 0.0055));
+        parallax.targetEl = Math.max(-0.55, Math.min(0.65, parallax.targetEl + dy * 0.0038));
+      } else if (ev.pointerType === "mouse") {
+        const nx = (ev.clientX / Math.max(window.innerWidth, 1) - 0.5) * 2;
+        const ny = (ev.clientY / Math.max(window.innerHeight, 1) - 0.5) * 2;
+        parallax.hoverAz = nx * 0.085;
+        parallax.hoverEl = -ny * 0.06;
+      }
+    });
+    function endDrag() {
+      parallax.dragging = false;
+      container.classList.remove("is-dragging");
+    }
+    container.addEventListener("pointerup", endDrag);
+    container.addEventListener("pointercancel", endDrag);
+
+    // =========================================================================
+    // 10. MAIN RENDER LOOP (PLANAR REFLECTION PASS + BLOOM + CRT PASS)
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, clock.getDelta());
+      realElapsed += dt;
+
+      if (!isPaused && !isScrubbing) {
+        timelineT += dt;
+        if (timelineT >= LOOP_DURATION) {
+          timelineT %= LOOP_DURATION;
+        }
+      }
+
+      updateSceneForTime(timelineT);
+      syncHud(timelineT);
+
+      // PASS 1: Render scene into planar water reflection target from mirrored camera
+      waterMesh.visible = false;
+      sharedUniforms.uReflectionPass.value = 1.0;
+      sharedUniforms.uPointScale.value = 0.72;
+      renderer.setRenderTarget(reflectionRT);
+      renderer.clear();
+      renderer.render(scene, reflectionCamera);
+      renderer.setRenderTarget(null);
+
+      // PASS 2: Render full main scene + UnrealBloomPass + OutputPass + Retro CRT Scanlines
+      waterMesh.visible = true;
+      sharedUniforms.uReflectionPass.value = 0.0;
+      sharedUniforms.uPointScale.value = 1.0;
+      composer.render();
+    }
+
+    // Responsive Resize Handler
+    window.addEventListener("resize", () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const pr = Math.min(window.devicePixelRatio || 1, 2);
+
+      camera.aspect = w / Math.max(h, 1);
+      camera.updateProjectionMatrix();
+
+      renderer.setPixelRatio(pr);
+      renderer.setSize(w, h);
+      composer.setSize(w, h);
+      bloomPass.resolution.set(w, h);
+
+      sharedUniforms.uPixelRatio.value = pr;
+      crtPass.uniforms.uPixelRatio.value = pr;
+      crtPass.uniforms.uResolution.value.set(w * pr, h * pr);
+
+      const rs = getReflectionSize();
+      reflectionRT.setSize(rs.rw, rs.rh);
+    });
+
+    const totalParticles =
+      STAR_COUNT +
+      420 +
+      180 +
+      BOX_SPARK_COUNT +
+      TOTAL_ROCKET_SPARKS +
+      fwData.sizes.length +
+      TOTAL_DAHLIA;
+    container.dataset.particles = String(totalParticles);
+
+    // Expose tiny debug hook for automated verification if needed
+    window.__skyBoxDebug = {
+      seek(sec) {
+        timelineT = ((sec % LOOP_DURATION) + LOOP_DURATION) % LOOP_DURATION;
+        updateSceneForTime(timelineT);
+        syncHud(timelineT);
+      },
+      pause(v) {
+        isPaused = Boolean(v);
+        syncPauseUI();
+      },
+      getParticleCount() {
+        return totalParticles;
+      },
+    };
+
+    syncPauseUI();
+    syncHud(0);
+    animate();
+  </script>
+
+  <!-- Seamless Shared Background Music HUD (gracefully activates if bg-music.js is loaded) -->
+  <script>
+    window.addEventListener("DOMContentLoaded", () => {
+      const engine = window.TetBgMusic;
+      const wrap = document.getElementById("music-hud-wrap");
+      const btn = document.getElementById("sky-music-btn");
+      const label = document.getElementById("sky-music-label");
+      const popover = document.getElementById("sky-music-popover");
+      const kicker = document.getElementById("smp-kicker");
+      const titleEl = document.getElementById("smp-title");
+      const playBtn = document.getElementById("smp-play-btn");
+      const listEl = document.getElementById("smp-list");
+      const volSlider = document.getElementById("smp-volume");
+      const volVal = document.getElementById("smp-vol-val");
+      const backLink = document.getElementById("back-home-link");
+
+      if (!engine || !wrap || !btn || !popover || !listEl) return;
+      wrap.style.display = "block";
+
+      let open = false;
+      function setOpen(next) {
+        open = Boolean(next);
+        popover.classList.toggle("hidden", !open);
+        btn.setAttribute("aria-expanded", String(open));
+      }
+
+      function renderTracks(st) {
+        listEl.innerHTML = "";
+        st.tracks.forEach((tr, idx) => {
+          const active = idx === st.currentTrackIndex;
+          const item = document.createElement("button");
+          item.type = "button";
+          item.role = "radio";
+          item.setAttribute("aria-checked", String(active));
+          item.className = `smp-track${active ? " active" : ""}`;
+          item.innerHTML = `
+            <span class="smp-track-info">
+              <span class="smp-track-title">${tr.title}</span>
+              <span class="smp-track-sub">${tr.subtitle || ""}</span>
+            </span>
+            <span class="smp-track-badge">${active && st.isPlaying ? "Đang phát" : tr.badge || tr.duration || ""}</span>
+          `;
+          item.addEventListener("click", () => engine.selectTrack(tr.id, true));
+          listEl.appendChild(item);
+        });
+      }
+
+      function sync(st, eventType) {
+        const pct = Math.round(st.volume * 100);
+        btn.classList.toggle("is-playing", st.isPlaying);
+        btn.classList.toggle("is-paused", !st.isPlaying && st.userPaused);
+        if (label) label.textContent = st.isPlaying ? st.currentTrack.title : "Nhạc nền";
+        if (kicker) {
+          kicker.textContent = st.isPlaying
+            ? "BGM // PLAYING"
+            : st.userPaused
+              ? "BGM // PAUSED"
+              : "BGM // READY";
+        }
+        if (titleEl) titleEl.textContent = st.currentTrack.title;
+        if (playBtn) playBtn.textContent = st.isPlaying ? "Tạm dừng" : "Phát";
+        if (volSlider && document.activeElement !== volSlider) {
+          volSlider.value = String(pct);
+        }
+        if (volVal) volVal.textContent = `${pct}%`;
+        if (eventType !== "volume") renderTracks(st);
+      }
+
+      btn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const st = engine.getState();
+        if (!open && !st.isPlaying && !st.userPaused) {
+          engine.play({ fromUserToggle: true });
+        }
+        setOpen(!open);
+      });
+
+      playBtn.addEventListener("click", () => engine.toggle());
+      volSlider.addEventListener("input", () => {
+        const nextPct = Number(volSlider.value);
+        engine.setVolume(nextPct / 100);
+        volVal.textContent = `${nextPct}%`;
+      });
+
+      document.addEventListener("click", (ev) => {
+        if (!open) return;
+        const target = ev.target;
+        if (target && typeof target.closest === "function" && target.closest("[data-music-control]")) {
+          return;
+        }
+        setOpen(false);
+      });
+
+      document.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape" && open) setOpen(false);
+      });
+
+      if (backLink) {
+        backLink.addEventListener("click", () => engine.persist());
+      }
+
+      engine.subscribe(sync);
+    });
+  </script>
+</body>
+</html>

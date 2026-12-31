@@ -1,0 +1,2205 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Code Particle Portrait 3D — Chúc Mừng Năm Mới 2027</title>
+
+  <!-- Custom Portrait Favicon -->
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png" />
+  <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+  <meta name="theme-color" content="#05050b" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=JetBrains+Mono:wght@500;600;700&family=Quicksand:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #05050b;
+      color: #f4eefc;
+      font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #canvas-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background: radial-gradient(circle at 50% 48%, #100c1e 0%, #070611 54%, #05050b 100%);
+      touch-action: none;
+    }
+    #canvas-root canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Soft Cinematic Radial Vignette Overlay */
+    .vignette-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 6;
+      background: radial-gradient(
+        ellipse 72% 76% at 50% 50%,
+        rgba(5, 5, 11, 0) 48%,
+        rgba(5, 5, 11, 0.45) 78%,
+        rgba(4, 4, 9, 0.86) 100%
+      );
+    }
+
+    /* Toggleable Retro CRT Scanlines Overlay (2.5px horizontal phosphor lines) */
+    .crt-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 8;
+      opacity: 0.72;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 1.5px,
+        rgba(0, 0, 0, 0.24) 1.5px,
+        rgba(0, 0, 0, 0.24) 2.6px
+      );
+      transition: opacity 0.28s ease;
+    }
+    .crt-overlay.off {
+      opacity: 0;
+    }
+
+    /* Hide all HUD cleanly when user presses H for screen recording */
+    body.ui-hidden .hud-top,
+    body.ui-hidden .hud-bottom {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+    }
+    body.ui-hidden .hud-top {
+      transform: translateY(-10px);
+    }
+
+    /* Minimal Top HUD */
+    .hud-top {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      left: max(14px, env(safe-area-inset-left));
+      right: max(14px, env(safe-area-inset-right));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 20;
+      pointer-events: none;
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+
+    .hud-top-left,
+    .hud-top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .back-pill,
+    .upload-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 35px;
+      padding: 0 13px;
+      border-radius: 999px;
+      background: rgba(11, 10, 22, 0.74);
+      border: 1px solid rgba(255, 134, 198, 0.34);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: rgba(255, 236, 246, 0.92);
+      text-decoration: none;
+      font-family: inherit;
+      font-size: 0.71rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(255, 110, 186, 0.14);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+    }
+    .back-pill {
+      padding-left: 7px;
+    }
+    .back-pill:hover,
+    .upload-pill:hover {
+      transform: translateY(-1px);
+      border-color: rgba(255, 170, 214, 0.8);
+      color: #ffffff;
+      box-shadow: 0 0 24px rgba(255, 110, 186, 0.32);
+    }
+    .back-pill img {
+      width: 23px;
+      height: 23px;
+      border-radius: 50%;
+      object-fit: cover;
+      display: block;
+    }
+    .upload-pill {
+      border-color: rgba(108, 228, 255, 0.32);
+      color: rgba(212, 244, 255, 0.9);
+      box-shadow: 0 0 18px rgba(80, 220, 255, 0.12);
+    }
+    .upload-pill:hover {
+      border-color: rgba(108, 228, 255, 0.76);
+      box-shadow: 0 0 22px rgba(80, 220, 255, 0.3);
+    }
+    .upload-pill svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .hud-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 35px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: rgba(10, 10, 22, 0.72);
+      border: 1px solid rgba(255, 216, 118, 0.28);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-size: 0.65rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: rgba(255, 238, 198, 0.88);
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ff7cc6;
+      box-shadow: 0 0 10px #ff7cc6;
+      animation: pulseDot 1.8s ease-in-out infinite;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    /* Shared Background Music HUD */
+    .music-hud-wrap {
+      position: relative;
+      pointer-events: auto;
+    }
+    .music-hud-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 35px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: rgba(11, 10, 22, 0.76);
+      border: 1px solid rgba(255, 134, 198, 0.38);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: rgba(255, 232, 244, 0.92);
+      font-family: inherit;
+      font-size: 0.7rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(255, 110, 186, 0.16);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .music-hud-btn:hover {
+      transform: translateY(-1px);
+      border-color: rgba(255, 160, 212, 0.82);
+      color: #ffffff;
+    }
+    .music-hud-btn.is-playing {
+      background: linear-gradient(135deg, rgba(255, 102, 182, 0.26), rgba(92, 196, 255, 0.26));
+      border-color: rgba(255, 160, 212, 0.76);
+      color: #ffffff;
+    }
+    .p-music-ico { width: 14px; height: 14px; flex-shrink: 0; }
+    .p-eq-bars { display: none; align-items: flex-end; gap: 2px; height: 12px; }
+    .music-hud-btn.is-playing .p-music-ico { display: none; }
+    .music-hud-btn.is-playing .p-eq-bars { display: inline-flex; }
+    .p-eq-bars span {
+      width: 2.3px;
+      height: 4px;
+      border-radius: 99px;
+      background: #ffd875;
+      box-shadow: 0 0 8px #ffd875;
+      animation: pEqBounce 0.85s ease-in-out infinite;
+    }
+    .p-eq-bars span:nth-child(2) { animation-delay: 0.2s; }
+    .p-eq-bars span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes pEqBounce {
+      0%, 100% { height: 4px; }
+      50% { height: 12px; }
+    }
+    .p-music-label {
+      max-width: 116px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .p-music-popover {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      width: min(302px, calc(100vw - 28px));
+      padding: 12px;
+      border-radius: 18px;
+      background: rgba(10, 9, 22, 0.94);
+      border: 1px solid rgba(255, 140, 200, 0.36);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.82), 0 0 28px rgba(255, 110, 186, 0.18);
+      color: #f6eef8;
+      z-index: 30;
+    }
+    .p-music-popover.hidden { display: none; }
+    .pmp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 140, 200, 0.2);
+    }
+    .pmp-now { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .pmp-kicker { font-size: 0.6rem; letter-spacing: 0.08em; color: #ffd875; }
+    .pmp-title { font-size: 0.78rem; color: #ffffff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pmp-play-btn {
+      flex-shrink: 0;
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 140, 200, 0.6);
+      background: linear-gradient(135deg, rgba(255, 102, 182, 0.32), rgba(100, 175, 255, 0.32));
+      color: #fff5fb;
+      font-family: inherit;
+      font-size: 0.68rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pmp-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+    .pmp-track {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.04);
+      color: rgba(255, 236, 246, 0.88);
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .pmp-track.active {
+      border-color: rgba(255, 216, 118, 0.56);
+      background: linear-gradient(135deg, rgba(255, 102, 182, 0.18), rgba(255, 216, 118, 0.12));
+      color: #ffffff;
+    }
+    .pmp-track-info { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .pmp-track-title { font-size: 0.72rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pmp-track-sub { font-size: 0.62rem; color: rgba(235, 220, 236, 0.62); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pmp-track-badge {
+      flex-shrink: 0;
+      font-size: 0.6rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 216, 118, 0.36);
+      color: #ffd875;
+    }
+    .pmp-vol {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.62rem;
+      color: rgba(255, 232, 244, 0.72);
+    }
+    .pmp-vol input[type="range"] { flex: 1; accent-color: #ff7cc6; cursor: pointer; }
+
+    /* Sleek Semi-Transparent Floating Bottom Control Bar */
+    .hud-bottom {
+      position: fixed;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      pointer-events: none;
+      width: min(96vw, 760px);
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+
+    .control-bar {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 7px 10px;
+      border-radius: 22px;
+      background: rgba(10, 9, 20, 0.78);
+      border: 1px solid rgba(255, 160, 214, 0.24);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.78), 0 0 28px rgba(255, 110, 186, 0.12);
+    }
+
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      color: rgba(250, 238, 248, 0.9);
+      font-family: inherit;
+      font-size: 0.69rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.14s ease, box-shadow 0.18s ease;
+    }
+    .ctrl-btn:hover {
+      background: rgba(255, 134, 198, 0.14);
+      border-color: rgba(255, 150, 208, 0.45);
+      color: #ffffff;
+    }
+    .ctrl-btn:active { transform: scale(0.95); }
+    .ctrl-btn.primary {
+      background: linear-gradient(135deg, rgba(255, 92, 174, 0.34), rgba(255, 200, 102, 0.24));
+      border-color: rgba(255, 166, 214, 0.64);
+      color: #fff8fc;
+      box-shadow: 0 0 16px rgba(255, 108, 182, 0.22);
+    }
+    .ctrl-btn.primary:hover {
+      background: linear-gradient(135deg, rgba(255, 92, 174, 0.48), rgba(255, 200, 102, 0.34));
+      box-shadow: 0 0 22px rgba(255, 108, 182, 0.38);
+    }
+    .ctrl-btn.crt-on {
+      border-color: rgba(114, 224, 255, 0.46);
+      color: #b4f0ff;
+      background: rgba(84, 206, 255, 0.12);
+    }
+    .ctrl-btn svg {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+    }
+
+    /* Color Mode Segmented Pill */
+    .mode-group {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .mode-btn {
+      height: 27px;
+      padding: 0 9px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: rgba(232, 222, 240, 0.7);
+      font-family: inherit;
+      font-size: 0.66rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+    .mode-btn:hover { color: #ffffff; }
+    .mode-btn.active[data-mode="true"] {
+      background: linear-gradient(135deg, rgba(255, 146, 198, 0.35), rgba(255, 214, 114, 0.32));
+      color: #ffffff;
+    }
+    .mode-btn.active[data-mode="cyber"] {
+      background: linear-gradient(135deg, rgba(0, 232, 255, 0.32), rgba(255, 56, 166, 0.38));
+      color: #ffffff;
+    }
+    .mode-btn.active[data-mode="matrix"] {
+      background: rgba(0, 255, 102, 0.24);
+      color: #a8ffca;
+    }
+
+    /* Density Slider Pill */
+    .density-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      font-size: 0.65rem;
+      color: rgba(242, 230, 248, 0.78);
+    }
+    .density-wrap input[type="range"] {
+      width: 72px;
+      accent-color: #ff86c8;
+      cursor: pointer;
+    }
+
+    /* Custom Text Input Pill */
+    .custom-text-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 32px;
+      padding: 0 6px 0 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 216, 118, 0.26);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .custom-text-wrap:focus-within {
+      border-color: rgba(255, 216, 118, 0.72);
+      box-shadow: 0 0 16px rgba(255, 216, 118, 0.2);
+    }
+    .custom-text-input {
+      width: 128px;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #fff6df;
+      font-family: inherit;
+      font-size: 0.68rem;
+      font-weight: 500;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .custom-text-input::placeholder {
+      color: rgba(235, 224, 242, 0.44);
+    }
+    .clear-text-btn {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.1);
+      color: rgba(255, 240, 248, 0.8);
+      font-size: 0.75rem;
+      line-height: 1;
+      cursor: pointer;
+      display: none;
+      place-items: center;
+    }
+    .clear-text-btn.visible {
+      display: grid;
+    }
+
+    .hint-line {
+      font-size: 0.61rem;
+      letter-spacing: 0.08em;
+      color: rgba(232, 220, 245, 0.44);
+      text-align: center;
+    }
+
+    /* Drag & Drop Highlight + File:// CORS Fallback Prompt */
+    .drop-banner {
+      position: fixed;
+      inset: 18px;
+      border-radius: 24px;
+      border: 2px dashed rgba(255, 198, 112, 0.75);
+      background: rgba(8, 7, 18, 0.82);
+      backdrop-filter: blur(10px);
+      display: none;
+      place-items: center;
+      z-index: 45;
+      color: #ffe8b0;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+    .drop-banner.show { display: grid; }
+
+    .cors-fallback {
+      position: fixed;
+      inset: 0;
+      display: none;
+      place-items: center;
+      padding: 24px;
+      z-index: 40;
+      background: rgba(5, 5, 11, 0.88);
+      backdrop-filter: blur(10px);
+    }
+    .cors-fallback.show { display: grid; }
+    .cors-card {
+      max-width: 410px;
+      padding: 22px 24px;
+      border-radius: 22px;
+      background: rgba(14, 12, 28, 0.94);
+      border: 1px solid rgba(255, 166, 214, 0.42);
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+    }
+    .cors-card h2 {
+      font-family: "Fredoka", sans-serif;
+      font-size: 1.15rem;
+      color: #ffd882;
+      margin-bottom: 8px;
+    }
+    .cors-card p {
+      font-size: 0.76rem;
+      line-height: 1.55;
+      color: rgba(242, 232, 248, 0.82);
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 780px) {
+      .control-bar { gap: 5px; padding: 6px 8px; }
+      .ctrl-btn { padding: 0 9px; font-size: 0.65rem; }
+      .mode-btn { padding: 0 7px; font-size: 0.63rem; }
+      .density-wrap { padding: 0 8px; }
+      .density-wrap input[type="range"] { width: 52px; }
+      .custom-text-input { width: 96px; }
+    }
+    @media (max-width: 640px) {
+      .hud-status { display: none; }
+      .upload-pill span { display: none; }
+      .p-music-label { max-width: 74px; }
+      .control-bar { border-radius: 18px; }
+    }
+  </style>
+
+  <!-- Three.js ES Module Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <!-- Optional shared config & seamless background music continuity with index.html -->
+  <script src="config.js" defer></script>
+  <script src="bg-music.js" defer></script>
+</head>
+<body>
+  <div id="canvas-root" aria-label="Chân dung hạt dòng code 3D kèm lời chúc mừng năm mới 2027"></div>
+  <div class="vignette-overlay" aria-hidden="true"></div>
+  <div class="crt-overlay" id="crt-overlay" aria-hidden="true"></div>
+
+  <input type="file" id="image-file-input" accept="image/*" hidden />
+
+  <!-- Minimal Top HUD -->
+  <header class="hud-top">
+    <div class="hud-top-left">
+      <a href="index.html" class="back-pill" id="back-home-link" title="Quay lại Web Đón Tết 2027">
+        <img src="assets/custom-icon.png" alt="" onerror="this.style.display='none'" />
+        <span>← Web Tết 2027</span>
+      </a>
+
+      <button type="button" class="upload-pill" id="btn-upload-image" title="Tải ảnh chân dung khác hoặc kéo thả ảnh vào trang">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="17 8 12 3 7 8" />
+          <line x1="12" y1="3" x2="12" y2="15" />
+        </svg>
+        <span>Đổi ảnh</span>
+      </button>
+    </div>
+
+    <div class="hud-top-right">
+      <div class="hud-status" id="hud-status">
+        <span class="status-dot"></span>
+        <span id="status-label">01 // CODE CLOUD</span>
+      </div>
+
+      <div class="music-hud-wrap" id="music-hud-wrap" data-music-control="true" style="display:none;">
+        <button
+          type="button"
+          class="music-hud-btn"
+          id="p-music-btn"
+          aria-label="Điều khiển nhạc nền"
+          aria-expanded="false"
+          aria-controls="p-music-popover"
+        >
+          <span class="p-eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+          <svg class="p-music-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18V5l12-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="18" cy="16" r="3" />
+          </svg>
+          <span class="p-music-label" id="p-music-label">Nhạc nền</span>
+        </button>
+
+        <aside class="p-music-popover hidden" id="p-music-popover" role="dialog" aria-label="Chọn nhạc nền">
+          <div class="pmp-head">
+            <div class="pmp-now">
+              <span class="pmp-kicker" id="pmp-kicker">BGM // READY</span>
+              <strong class="pmp-title" id="pmp-title">Phép Màu Tình Yêu</strong>
+            </div>
+            <button type="button" class="pmp-play-btn" id="pmp-play-btn">Phát</button>
+          </div>
+          <div class="pmp-list" id="pmp-list" role="radiogroup" aria-label="Danh sách bài nhạc"></div>
+          <div class="pmp-vol">
+            <span>VOL</span>
+            <input type="range" id="pmp-volume" min="0" max="100" value="45" aria-label="Âm lượng nhạc nền" />
+            <span id="pmp-vol-val">45%</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </header>
+
+  <!-- Minimal Sleek Floating Bottom Controls (Hideable with H key) -->
+  <footer class="hud-bottom">
+    <div class="control-bar" role="toolbar" aria-label="Điều khiển Code Particle Portrait">
+      <button type="button" class="ctrl-btn primary" id="btn-replay" aria-label="Phát lại hiệu ứng hội tụ chân dung">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+        <span>Replay</span>
+      </button>
+
+      <div class="mode-group" role="radiogroup" aria-label="Chế độ màu">
+        <button type="button" class="mode-btn active" data-mode="true" aria-checked="true">True Color</button>
+        <button type="button" class="mode-btn" data-mode="cyber" aria-checked="false">Cyber Neon</button>
+        <button type="button" class="mode-btn" data-mode="matrix" aria-checked="false">Matrix</button>
+      </div>
+
+      <label class="density-wrap" title="Chỉnh mật độ & độ nét hạt ký tự">
+        <span>Density</span>
+        <input type="range" id="density-slider" min="68" max="120" step="2" value="96" aria-label="Mật độ hạt ký tự" />
+      </label>
+
+      <div class="custom-text-wrap" title="Nhập tên hoặc lời chúc để dựng ảnh hoàn toàn từ chữ của bạn">
+        <input
+          type="text"
+          id="custom-text-input"
+          class="custom-text-input"
+          maxlength="48"
+          placeholder="Custom text..."
+          aria-label="Chuỗi chữ tùy chỉnh để tạo chân dung"
+        />
+        <button type="button" class="clear-text-btn" id="btn-clear-text" aria-label="Xóa chữ tùy chỉnh">×</button>
+      </div>
+
+      <button type="button" class="ctrl-btn crt-on" id="btn-toggle-crt" aria-pressed="true" title="Bật/tắt sọc CRT cổ điển">
+        <span>CRT</span>
+      </button>
+    </div>
+
+    <p class="hint-line">MOVE CURSOR TO SCATTER • PRESS H TO HIDE UI • DROP IMAGE TO SWAP</p>
+  </footer>
+
+  <div class="drop-banner" id="drop-banner">Thả ảnh chân dung vào đây để biến thành Code Particle Portrait ✨</div>
+
+  <div class="cors-fallback" id="cors-fallback">
+    <div class="cors-card">
+      <h2>Chọn ảnh chân dung ✨</h2>
+      <p>
+        Trình duyệt đang chặn đọc pixel trực tiếp từ <code>portrait.jpg</code> qua giao thức <code>file://</code>.
+        Hãy bấm nút bên dưới để chọn file <code>portrait.jpg</code> (hoặc kéo thả ảnh vào trang)!
+      </p>
+      <button type="button" class="ctrl-btn primary" id="btn-fallback-upload">Chọn ảnh portrait.jpg</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    // =========================================================================
+    // 0. CONSTANTS, CURATED CODE GLYPH POOL & HELPERS
+    // =========================================================================
+    const CODE_GLYPHS = [
+      ".", ":", "-", ";", "~", "+", "=", "*", "/", "<",
+      ">", "c", "x", "{", "}", "0", "1", "%", "#", "@"
+    ];
+
+    const PHASE1_END = 1.5;   // 0.0s - 1.5s: Floating Code Cloud
+    const PHASE2_END = 4.8;   // 1.5s - 4.8s: Smooth Swirl Assembly
+    const PORTRAIT_SIZE = 5.35;
+    const PORTRAIT_CENTER_Y = -0.22;
+
+    const NEW_YEAR_SUB_WISHES = [
+      "Năm mới 2027 rực rỡ, mãi xinh đẹp & thật nhiều niềm vui nha! ✨",
+      "Chúc cậu 365 ngày bình an, ăn ngon hết mình, đi đâu cũng gặp may ♡",
+      "Happy New Year 2027 — Tỏa sáng lấp lánh như bầu trời pháo hoa ★",
+    ];
+
+    function clamp(v, lo, hi) {
+      return Math.max(lo, Math.min(hi, v));
+    }
+    function smoothstep(a, b, x) {
+      const u = clamp((x - a) / (b - a), 0, 1);
+      return u * u * (3 - 2 * u);
+    }
+    function easeOutCubic(t) {
+      const u = 1 - clamp(t, 0, 1);
+      return 1 - u * u * u;
+    }
+
+    // =========================================================================
+    // 1. THREE.JS SCENE, CAMERA & RENDERER SETUP
+    // =========================================================================
+    const container = document.getElementById("canvas-root");
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: false,
+      powerPreference: "high-performance",
+    });
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setClearColor(0x05050b, 1);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(
+      40,
+      window.innerWidth / Math.max(window.innerHeight, 1),
+      0.1,
+      100
+    );
+
+    function computeCameraZ() {
+      const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+      const fovRad = THREE.MathUtils.degToRad(camera.fov);
+      // Fit full 3D New Year title + square Code Portrait + sub-ribbon cleanly on both desktop & shorter viewports
+      const baseZ = window.innerHeight < 710 ? 15.5 : 14.3;
+      const neededHalfW = 3.65;
+      const zForWidth = neededHalfW / (Math.tan(fovRad * 0.5) * Math.max(aspect, 0.42));
+      return Math.max(baseZ, Math.min(24.0, zForWidth));
+    }
+    camera.position.set(0, 0, computeCameraZ());
+    camera.lookAt(0, 0, 0);
+
+    // Master stage group that responds smoothly to subtle 3D parallax
+    const stageGroup = new THREE.Group();
+    scene.add(stageGroup);
+
+    // Subtle background floating stardust particles behind the portrait
+    const bgStarCount = 260;
+    const bgStarPos = new Float32Array(bgStarCount * 3);
+    const bgStarCol = new Float32Array(bgStarCount * 3);
+    const bgStarSize = new Float32Array(bgStarCount);
+    const bgStarPhase = new Float32Array(bgStarCount);
+    const bgColors = [
+      new THREE.Color("#ffd882"),
+      new THREE.Color("#ff88cc"),
+      new THREE.Color("#7ce4ff"),
+      new THREE.Color("#d8ccff"),
+    ];
+    for (let i = 0; i < bgStarCount; i++) {
+      bgStarPos[i * 3] = (Math.random() - 0.5) * 18;
+      bgStarPos[i * 3 + 1] = (Math.random() - 0.5) * 12;
+      bgStarPos[i * 3 + 2] = -2.2 - Math.random() * 5.0;
+      const c = bgColors[i % bgColors.length];
+      bgStarCol[i * 3] = c.r;
+      bgStarCol[i * 3 + 1] = c.g;
+      bgStarCol[i * 3 + 2] = c.b;
+      bgStarSize[i] = 1.4 + Math.random() * 2.8;
+      bgStarPhase[i] = Math.random() * Math.PI * 2;
+    }
+    const bgStarGeo = new THREE.BufferGeometry();
+    bgStarGeo.setAttribute("position", new THREE.BufferAttribute(bgStarPos, 3));
+    bgStarGeo.setAttribute("aColor", new THREE.BufferAttribute(bgStarCol, 3));
+    bgStarGeo.setAttribute("aSize", new THREE.BufferAttribute(bgStarSize, 1));
+    bgStarGeo.setAttribute("aPhase", new THREE.BufferAttribute(bgStarPhase, 1));
+    const bgStarMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTime: { value: 0 },
+        uDpr: { value: dpr },
+      },
+      vertexShader: /* glsl */ `
+        attribute vec3 aColor;
+        attribute float aSize;
+        attribute float aPhase;
+        uniform float uTime;
+        uniform float uDpr;
+        varying vec3 vColor;
+        varying float vAlpha;
+        void main() {
+          vColor = aColor;
+          vec3 p = position;
+          p.y += sin(uTime * 0.45 + aPhase) * 0.16;
+          p.x += cos(uTime * 0.35 + aPhase * 1.3) * 0.12;
+          vAlpha = 0.18 + 0.32 * (0.5 + 0.5 * sin(uTime * 1.9 + aPhase * 2.0));
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * mv;
+          gl_PointSize = clamp(aSize * uDpr * (16.0 / max(-mv.z, 1.0)), 1.0, 9.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying vec3 vColor;
+        varying float vAlpha;
+        void main() {
+          float d = length(gl_PointCoord - 0.5) * 2.0;
+          if (d >= 0.92) discard;
+          float e = smoothstep(0.92, 0.0, d);
+          gl_FragColor = vec4(vColor, pow(e, 2.8) * vAlpha);
+        }
+      `,
+    });
+    stageGroup.add(new THREE.Points(bgStarGeo, bgStarMat));
+
+    // =========================================================================
+    // 2. CUTE 3D EXTRUDED "CHÚC MỪNG NĂM MỚI 2027" GREETING SCULPTURE
+    // =========================================================================
+    const greetingGroup = new THREE.Group();
+    greetingGroup.position.set(0, 3.55, 0.48);
+    stageGroup.add(greetingGroup);
+
+    const subWishGroup = new THREE.Group();
+    subWishGroup.position.set(0, -3.38, 0.35);
+    stageGroup.add(subWishGroup);
+
+    const cuteCharms = [];
+
+    function createCute3DTitleTextures() {
+      const W = 1280;
+      const H = 260;
+
+      // Front glossy puffy candy-gold & sakura-pink lettering
+      const frontCanvas = document.createElement("canvas");
+      frontCanvas.width = W;
+      frontCanvas.height = H;
+      const fctx = frontCanvas.getContext("2d");
+
+      // Extruded 3D side-wall silhouette canvas
+      const sideCanvas = document.createElement("canvas");
+      sideCanvas.width = W;
+      sideCanvas.height = H;
+      const sctx = sideCanvas.getContext("2d");
+
+      // Soft neon aura glow backdrop canvas
+      const glowCanvas = document.createElement("canvas");
+      glowCanvas.width = W;
+      glowCanvas.height = H;
+      const gctx = glowCanvas.getContext("2d");
+
+      const lineText = "Chúc Mừng Năm Mới 2027";
+      const fontSpec = '700 76px "Fredoka", "Quicksand", system-ui, sans-serif';
+
+      function configureCtx(c) {
+        c.font = fontSpec;
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        c.lineJoin = "round";
+        c.lineCap = "round";
+      }
+
+      // 1. Soft warm pink-gold aura glow
+      configureCtx(gctx);
+      gctx.shadowColor = "rgba(255, 110, 190, 0.85)";
+      gctx.shadowBlur = 34;
+      gctx.fillStyle = "rgba(255, 208, 128, 0.52)";
+      gctx.fillText(lineText, W / 2, H / 2 + 4);
+      gctx.shadowColor = "rgba(255, 214, 108, 0.72)";
+      gctx.shadowBlur = 20;
+      gctx.fillText(lineText, W / 2, H / 2 + 4);
+
+      // 2. Side extrusion layer (vibrant berry-rose to warm coral-gold gradient)
+      configureCtx(sctx);
+      const sideGrad = sctx.createLinearGradient(160, 0, W - 160, 0);
+      sideGrad.addColorStop(0, "#ff4d9e");
+      sideGrad.addColorStop(0.35, "#ff78b8");
+      sideGrad.addColorStop(0.68, "#ff9e5e");
+      sideGrad.addColorStop(1, "#ff4fa3");
+      sctx.lineWidth = 14;
+      sctx.strokeStyle = "#b81d6c";
+      sctx.strokeText(lineText, W / 2, H / 2 + 4);
+      sctx.fillStyle = sideGrad;
+      sctx.fillText(lineText, W / 2, H / 2 + 4);
+
+      // 3. Glossy pastel candy-cream & warm gold front face
+      configureCtx(fctx);
+      // Outer crisp cute sticker border
+      fctx.lineWidth = 13;
+      fctx.strokeStyle = "#ff5ca8";
+      fctx.strokeText(lineText, W / 2, H / 2 + 4);
+
+      // Inner bright cream highlight border
+      fctx.lineWidth = 5;
+      fctx.strokeStyle = "#fff8ea";
+      fctx.strokeText(lineText, W / 2, H / 2 + 4);
+
+      // Vertical glossy pastel gold-to-sakura fill
+      const faceGrad = fctx.createLinearGradient(0, H / 2 - 42, 0, H / 2 + 44);
+      faceGrad.addColorStop(0, "#ffffff");
+      faceGrad.addColorStop(0.34, "#fff1c2");
+      faceGrad.addColorStop(0.68, "#ffd078");
+      faceGrad.addColorStop(1, "#ff9fd0");
+      fctx.fillStyle = faceGrad;
+      fctx.fillText(lineText, W / 2, H / 2 + 4);
+
+      // Cute top glossy highlight reflection streak on the letters
+      fctx.save();
+      fctx.globalCompositeOperation = "source-atop";
+      const gloss = fctx.createLinearGradient(0, H / 2 - 48, 0, H / 2 + 2);
+      gloss.addColorStop(0, "rgba(255, 255, 255, 0.72)");
+      gloss.addColorStop(0.55, "rgba(255, 255, 255, 0.14)");
+      gloss.addColorStop(1, "rgba(255, 255, 255, 0)");
+      fctx.fillStyle = gloss;
+      fctx.fillRect(0, H / 2 - 50, W, 56);
+      fctx.restore();
+
+      const makeTex = (canvas) => {
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        tex.needsUpdate = true;
+        return tex;
+      };
+
+      return {
+        frontTex: makeTex(frontCanvas),
+        sideTex: makeTex(sideCanvas),
+        glowTex: makeTex(glowCanvas),
+        aspect: W / H,
+      };
+    }
+
+    function createSubWishTexture(text) {
+      const W = 1200;
+      const H = 120;
+      const c = document.createElement("canvas");
+      c.width = W;
+      c.height = H;
+      const ctx = c.getContext("2d");
+
+      // Soft pill backdrop glow
+      const rx = 28;
+      const bx = 60, by = 18, bw = W - 120, bh = H - 36;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, rx);
+      const bg = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+      bg.addColorStop(0, "rgba(255, 92, 174, 0.16)");
+      bg.addColorStop(0.5, "rgba(255, 214, 118, 0.20)");
+      bg.addColorStop(1, "rgba(104, 218, 255, 0.16)");
+      ctx.fillStyle = bg;
+      ctx.fill();
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = "rgba(255, 216, 148, 0.44)";
+      ctx.stroke();
+
+      ctx.font = '700 32px "Quicksand", "Fredoka", system-ui, sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.shadowColor = "rgba(255, 130, 198, 0.65)";
+      ctx.shadowBlur = 14;
+      const tg = ctx.createLinearGradient(180, 0, W - 180, 0);
+      tg.addColorStop(0, "#ffe4f2");
+      tg.addColorStop(0.5, "#fff4cc");
+      tg.addColorStop(1, "#daf6ff");
+      ctx.fillStyle = tg;
+      ctx.fillText(text, W / 2, H / 2 + 1);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.needsUpdate = true;
+      return { tex, aspect: W / H };
+    }
+
+    // Create tiny cute 3D charms (puffy hearts, 5-petal Tet peach blossoms, golden stars)
+    function buildCute3DCharms() {
+      // Heart shape
+      const heartShape = new THREE.Shape();
+      heartShape.moveTo(0, -0.14);
+      heartShape.bezierCurveTo(0.18, -0.02, 0.22, 0.14, 0.10, 0.17);
+      heartShape.bezierCurveTo(0.03, 0.18, 0.0, 0.11, 0, 0.08);
+      heartShape.bezierCurveTo(0.0, 0.11, -0.03, 0.18, -0.10, 0.17);
+      heartShape.bezierCurveTo(-0.22, 0.14, -0.18, -0.02, 0, -0.14);
+      const heartGeo = new THREE.ExtrudeGeometry(heartShape, {
+        depth: 0.06,
+        bevelEnabled: true,
+        bevelThickness: 0.028,
+        bevelSize: 0.024,
+        bevelSegments: 3,
+      });
+      heartGeo.center();
+
+      // 4-point cute sparkle star shape
+      const starShape = new THREE.Shape();
+      for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2 - Math.PI / 2;
+        const r = i % 2 === 0 ? 0.17 : 0.062;
+        const x = Math.cos(ang) * r;
+        const y = Math.sin(ang) * r;
+        if (i === 0) starShape.moveTo(x, y);
+        else starShape.lineTo(x, y);
+      }
+      starShape.closePath();
+      const starGeo = new THREE.ExtrudeGeometry(starShape, {
+        depth: 0.045,
+        bevelEnabled: true,
+        bevelThickness: 0.02,
+        bevelSize: 0.015,
+        bevelSegments: 2,
+      });
+      starGeo.center();
+
+      // 5-petal Tet peach blossom shape
+      const blossomGeo = new THREE.Group();
+      const petalGeo = new THREE.SphereGeometry(0.068, 12, 10);
+      petalGeo.scale(1.0, 1.25, 0.45);
+
+      const pinkMat = new THREE.MeshStandardMaterial({
+        color: 0xff78be,
+        emissive: 0xff2f8e,
+        emissiveIntensity: 0.45,
+        roughness: 0.25,
+        metalness: 0.15,
+      });
+      const goldMat = new THREE.MeshStandardMaterial({
+        color: 0xffe07a,
+        emissive: 0xffaa22,
+        emissiveIntensity: 0.48,
+        roughness: 0.22,
+        metalness: 0.5,
+      });
+      const cyanMat = new THREE.MeshStandardMaterial({
+        color: 0x86eeff,
+        emissive: 0x26c6ff,
+        emissiveIntensity: 0.42,
+        roughness: 0.25,
+        metalness: 0.2,
+      });
+
+      const charmPlacements = [
+        { type: "heart", x: -3.28, y: 0.14, z: 0.16, scale: 0.92, mat: pinkMat, phase: 0.2 },
+        { type: "star", x: 3.32, y: 0.18, z: 0.14, scale: 1.0, mat: goldMat, phase: 1.5 },
+        { type: "blossom", x: -2.85, y: -0.34, z: 0.22, scale: 0.95, mat: pinkMat, phase: 2.6 },
+        { type: "star", x: -1.95, y: 0.48, z: -0.05, scale: 0.68, mat: goldMat, phase: 3.4 },
+        { type: "heart", x: 2.86, y: -0.32, z: 0.24, scale: 0.82, mat: pinkMat, phase: 4.1 },
+        { type: "star", x: 1.78, y: 0.49, z: -0.04, scale: 0.68, mat: cyanMat, phase: 5.0 },
+      ];
+
+      charmPlacements.forEach((cfg) => {
+        let obj;
+        if (cfg.type === "heart") {
+          obj = new THREE.Mesh(heartGeo, cfg.mat);
+        } else if (cfg.type === "star") {
+          obj = new THREE.Mesh(starGeo, cfg.mat);
+        } else {
+          obj = new THREE.Group();
+          for (let p = 0; p < 5; p++) {
+            const a = (p / 5) * Math.PI * 2;
+            const pm = new THREE.Mesh(petalGeo, pinkMat);
+            pm.position.set(Math.cos(a) * 0.095, Math.sin(a) * 0.095, 0);
+            pm.rotation.z = a - Math.PI / 2;
+            obj.add(pm);
+          }
+          const core = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), goldMat);
+          core.position.z = 0.025;
+          obj.add(core);
+        }
+        obj.position.set(cfg.x, cfg.y, cfg.z);
+        obj.scale.setScalar(cfg.scale);
+        greetingGroup.add(obj);
+        cuteCharms.push({ obj, base: new THREE.Vector3(cfg.x, cfg.y, cfg.z), phase: cfg.phase, baseScale: cfg.scale });
+      });
+
+      // Soft warm lights illuminating the 3D charms
+      const keyLight = new THREE.DirectionalLight(0xfff4dd, 2.2);
+      keyLight.position.set(3, 5, 8);
+      scene.add(keyLight);
+      const rimLight = new THREE.PointLight(0xff74c4, 3.0, 18);
+      rimLight.position.set(-4, 4, 4);
+      scene.add(rimLight);
+      const ambient = new THREE.AmbientLight(0xd8c8ff, 0.9);
+      scene.add(ambient);
+    }
+
+    let subWishMesh = null;
+    let subWishIndex = 0;
+
+    function buildCute3DGreeting() {
+      // Clear any previous meshes
+      while (greetingGroup.children.length > 0) {
+        greetingGroup.remove(greetingGroup.children[0]);
+      }
+      cuteCharms.length = 0;
+
+      const { frontTex, sideTex, glowTex, aspect } = createCute3DTitleTextures();
+      const titleH = 1.24;
+      const titleW = titleH * aspect;
+      const planeGeo = new THREE.PlaneGeometry(titleW, titleH);
+
+      // Soft luminous glow plane behind the 3D text
+      const glowMat = new THREE.MeshBasicMaterial({
+        map: glowTex,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        opacity: 0.72,
+      });
+      const glowMesh = new THREE.Mesh(planeGeo, glowMat);
+      glowMesh.position.z = -0.34;
+      greetingGroup.add(glowMesh);
+
+      // 16 true 3D extruded bevel depth slices creating plump, candy-like 3D letters!
+      const DEPTH_LAYERS = 16;
+      const TOTAL_DEPTH = 0.28;
+      for (let i = 0; i < DEPTH_LAYERS; i++) {
+        const frac = i / (DEPTH_LAYERS - 1); // 0 = back, 1 = near front
+        const shade = 0.42 + 0.56 * frac;
+        const layerMat = new THREE.MeshBasicMaterial({
+          map: sideTex,
+          color: new THREE.Color(shade, shade * 0.92, shade * 0.98),
+          transparent: true,
+          alphaTest: 0.14,
+          depthWrite: true,
+        });
+        const m = new THREE.Mesh(planeGeo, layerMat);
+        m.position.z = -TOTAL_DEPTH * (1 - frac);
+        // Subtle tiny bevel swell near the front
+        const bevelScale = 0.992 + 0.008 * Math.sin(frac * Math.PI * 0.85);
+        m.scale.set(bevelScale, bevelScale, 1);
+        greetingGroup.add(m);
+      }
+
+      // Glossy pastel candy-gold front cap
+      const frontMat = new THREE.MeshBasicMaterial({
+        map: frontTex,
+        transparent: true,
+        alphaTest: 0.1,
+        depthWrite: true,
+      });
+      const frontMesh = new THREE.Mesh(planeGeo, frontMat);
+      frontMesh.position.z = 0.015;
+      greetingGroup.add(frontMesh);
+
+      buildCute3DCharms();
+
+      // Cute floating 3D wish sub-ribbon below portrait
+      while (subWishGroup.children.length > 0) {
+        subWishGroup.remove(subWishGroup.children[0]);
+      }
+      const subData = createSubWishTexture(NEW_YEAR_SUB_WISHES[subWishIndex]);
+      const subH = 0.54;
+      const subW = subH * subData.aspect;
+      const subGeo = new THREE.PlaneGeometry(subW, subH);
+      const subBack = new THREE.Mesh(
+        subGeo,
+        new THREE.MeshBasicMaterial({
+          map: subData.tex,
+          color: 0x8b467a,
+          transparent: true,
+          opacity: 0.52,
+          depthWrite: false,
+        })
+      );
+      subBack.position.z = -0.07;
+      subWishGroup.add(subBack);
+
+      subWishMesh = new THREE.Mesh(
+        subGeo,
+        new THREE.MeshBasicMaterial({
+          map: subData.tex,
+          transparent: true,
+          depthWrite: false,
+        })
+      );
+      subWishGroup.add(subWishMesh);
+    }
+
+    // =========================================================================
+    // 3. GPU CODE GLYPH ATLAS TEXTURE BUILDER (Supports Default Code & Custom Text)
+    // =========================================================================
+    let glyphAtlasTex = null;
+    let atlasCols = 8;
+    let atlasRows = 4;
+    let activeGlyphPool = [...CODE_GLYPHS];
+
+    function buildGlyphAtlas(chars) {
+      const unique = [];
+      const seen = new Set();
+      for (const ch of chars) {
+        if (!seen.has(ch)) {
+          seen.add(ch);
+          unique.push(ch);
+        }
+      }
+      if (unique.length === 0) unique.push("*");
+
+      const cell = 64;
+      const cols = Math.min(16, Math.max(4, Math.ceil(Math.sqrt(unique.length))));
+      const rows = Math.ceil(unique.length / cols);
+      atlasCols = cols;
+      atlasRows = rows;
+
+      const c = document.createElement("canvas");
+      c.width = cols * cell;
+      c.height = rows * cell;
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, c.width, c.height);
+
+      ctx.font = '700 46px "JetBrains Mono", "Cascadia Code", Consolas, monospace';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#ffffff";
+
+      // Soft inner phosphor crispness
+      ctx.shadowColor = "rgba(255, 255, 255, 0.45)";
+      ctx.shadowBlur = 4;
+
+      unique.forEach((ch, idx) => {
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        ctx.fillText(ch, col * cell + cell * 0.5, row * cell + cell * 0.53);
+      });
+
+      if (glyphAtlasTex) glyphAtlasTex.dispose();
+      glyphAtlasTex = new THREE.CanvasTexture(c);
+      glyphAtlasTex.flipY = false; // matches gl_PointCoord top-down UV cleanly!
+      glyphAtlasTex.minFilter = THREE.LinearMipmapLinearFilter;
+      glyphAtlasTex.magFilter = THREE.LinearFilter;
+      glyphAtlasTex.generateMipmaps = true;
+      glyphAtlasTex.needsUpdate = true;
+
+      return unique;
+    }
+
+    // =========================================================================
+    // 4. IMAGE-TO-CODE PARTICLE ENGINE (SAMPLING + 3-PHASE CHOREOGRAPHY + PHYSICS)
+    // =========================================================================
+    let sourceImage = null;
+    let colorMode = "true"; // "true" | "cyber" | "matrix"
+    let gridDensity = 96;   // 68 .. 120 sampled points per axis (~4,200 .. ~13,000 particles)
+    let customString = "";
+
+    let particlePoints = null;
+    let particleGeo = null;
+    let particleMat = null;
+
+    // CPU-side typed arrays for silky 60 FPS spring & repulsion physics
+    let pCount = 0;
+    let pCurPos = null;     // Float32Array (x, y, z)
+    let pVel = null;        // Float32Array (vx, vy, vz)
+    let pStartPos = null;   // Float32Array (Phase 1 floating cloud origin)
+    let pTargetPos = null;  // Float32Array (tx, ty, tz)
+    let pTrueRgb = null;    // Float32Array (r, g, b)
+    let pLuma = null;       // Float32Array (0..1)
+    let pAlphaMask = null;  // Float32Array (soft portrait edge vignette)
+    let pDelay = null;      // Float32Array (staggered assembly delay from eyes outward)
+    let pPhase = null;      // Float32Array (random phase)
+    let pSwirlDir = null;   // Float32Array (+1 / -1 swirl curl)
+    let pBaseGlyph = null;  // Float32Array (base glyph index in atlas)
+    let pCurGlyph = null;   // Float32Array (live mutating glyph index)
+    let pEnergy = null;     // Float32Array (hover / mutation highlight flash)
+    let pColorBuf = null;   // Float32Array (active color buffer sent to GPU)
+    let pSizeBuf = null;    // Float32Array (base font/point size)
+
+    let simTime = 0.0;
+    let mutateAccum = 0.0;
+    let currentPhaseCode = "";
+
+    // Interactive pointer tracking in 3D world space (z = 0 plane)
+    const pointer = {
+      ndcX: 0,
+      ndcY: 0,
+      worldX: 999,
+      worldY: 999,
+      active: false,
+      smoothNdcX: 0,
+      smoothNdcY: 0,
+    };
+    const raycaster = new THREE.Raycaster();
+    const zPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+    const hitVec = new THREE.Vector3();
+
+    function computeModeColor(r, g, b, luma, mode, outArr, idx3) {
+      if (mode === "true") {
+        // True photo color with gentle dark-hair visibility & crisp highlight clarity
+        const lift = 0.065;
+        outArr[idx3] = clamp(r * 1.06 + lift * (1 - r) * 0.65, 0, 1);
+        outArr[idx3 + 1] = clamp(g * 1.05 + lift * (1 - g) * 0.6, 0, 1);
+        outArr[idx3 + 2] = clamp(b * 1.08 + lift * (1 - b) * 0.9, 0, 1);
+      } else if (mode === "cyber") {
+        // Electric Cyber Neon: deep violet shadows -> cyan -> hot sakura pink -> warm gold highlights
+        const warmBias = clamp((r - b) * 0.95 + 0.45, 0, 1);
+        if (luma < 0.36) {
+          const u = luma / 0.36;
+          outArr[idx3] = 0.14 + u * 0.16;
+          outArr[idx3 + 1] = 0.10 + u * 0.52;
+          outArr[idx3 + 2] = 0.46 + u * 0.54;
+        } else if (luma < 0.72) {
+          const u = (luma - 0.36) / 0.36;
+          // Blend electric cyan & neon rose-pink using original photo warmth (rosy cheeks/lips glow pink!)
+          const cr = 0.08 + warmBias * 0.92;
+          const cg = 0.92 - warmBias * 0.56 + u * 0.18;
+          const cb = 1.0 - warmBias * 0.25;
+          outArr[idx3] = cr;
+          outArr[idx3 + 1] = cg;
+          outArr[idx3 + 2] = cb;
+        } else {
+          const u = (luma - 0.72) / 0.28;
+          outArr[idx3] = 1.0;
+          outArr[idx3 + 1] = 0.62 + u * 0.32;
+          outArr[idx3 + 2] = 0.72 - u * 0.28 + u * 0.22; // creamy neon pink-gold
+        }
+      } else {
+        // Matrix Green phosphor aesthetic
+        const boost = Math.pow(clamp(luma * 1.12, 0.04, 1), 0.88);
+        outArr[idx3] = boost > 0.78 ? (boost - 0.78) * 3.1 : boost * 0.08;
+        outArr[idx3 + 1] = 0.22 + boost * 0.78;
+        outArr[idx3 + 2] = boost > 0.72 ? (boost - 0.72) * 2.2 : boost * 0.28;
+      }
+    }
+
+    function applyColorModeToParticles() {
+      if (!particleGeo || pCount === 0) return;
+      for (let i = 0; i < pCount; i++) {
+        const i3 = i * 3;
+        computeModeColor(
+          pTrueRgb[i3],
+          pTrueRgb[i3 + 1],
+          pTrueRgb[i3 + 2],
+          pLuma[i],
+          colorMode,
+          pColorBuf,
+          i3
+        );
+      }
+      particleGeo.attributes.aColor.needsUpdate = true;
+      if (particleMat) {
+        particleMat.uniforms.uGlowStrength.value =
+          colorMode === "true" ? 0.32 : colorMode === "cyber" ? 0.54 : 0.48;
+      }
+    }
+
+    function samplePortraitToParticles(img, resetTimeline = true) {
+      const cols = gridDensity;
+      const imgAspect = img.naturalWidth / Math.max(img.naturalHeight, 1);
+      const rows = Math.max(48, Math.round(cols / imgAspect));
+
+      const off = document.createElement("canvas");
+      off.width = cols;
+      off.height = rows;
+      const ctx = off.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, cols, rows);
+
+      let imgData;
+      try {
+        imgData = ctx.getImageData(0, 0, cols, rows).data;
+      } catch (err) {
+        // Browser file:// CORS restriction fallback
+        document.getElementById("cors-fallback").classList.add("show");
+        return;
+      }
+      document.getElementById("cors-fallback").classList.remove("show");
+
+      // Prepare glyph atlas (either curated code symbols or user's repeating custom message)
+      const trimmedCustom = customString.trim();
+      const useCustom = trimmedCustom.length > 0;
+      const customSeq = useCustom ? Array.from(trimmedCustom + " ") : null;
+
+      if (useCustom) {
+        activeGlyphPool = buildGlyphAtlas(customSeq);
+      } else {
+        activeGlyphPool = buildGlyphAtlas(CODE_GLYPHS);
+      }
+      const glyphIndexMap = new Map();
+      activeGlyphPool.forEach((ch, idx) => glyphIndexMap.set(ch, idx));
+
+      const dispH = PORTRAIT_SIZE;
+      const dispW = dispH * imgAspect;
+      const cellWorldSize = dispH / rows;
+
+      // Eyes focal center of portrait (for staggered center/eyes-outward assembly)
+      const eyesFocalX = 0.0;
+      const eyesFocalY = PORTRAIT_CENTER_Y + dispH * 0.14;
+
+      const tmpTargets = [];
+      const tmpRgbs = [];
+      const tmpLumas = [];
+      const tmpMasks = [];
+      const tmpGlyphs = [];
+      const tmpSizes = [];
+
+      let customCursor = 0;
+
+      for (let r = 0; r < rows; r++) {
+        const vNorm = r / Math.max(rows - 1, 1); // 0 = top, 1 = bottom
+        for (let c = 0; c < cols; c++) {
+          const uNorm = c / Math.max(cols - 1, 1); // 0 = left, 1 = right
+          const idx = (r * cols + c) * 4;
+          const aByte = imgData[idx + 3];
+          if (aByte < 24) continue;
+
+          // Raw sRGB normalized
+          let rr = imgData[idx] / 255;
+          let gg = imgData[idx + 1] / 255;
+          let bb = imgData[idx + 2] / 255;
+
+          // Gentle facial contrast & saturation boost so eyes, rosy cheeks, lips,
+          // silver hair clip, yellow strap & green knit pop crisply on #05050b
+          const contrast = 1.15;
+          rr = clamp((rr - 0.5) * contrast + 0.5, 0, 1);
+          gg = clamp((gg - 0.5) * contrast + 0.5, 0, 1);
+          bb = clamp((bb - 0.5) * contrast + 0.5, 0, 1);
+
+          const lumRaw = 0.2126 * rr + 0.7152 * gg + 0.0722 * bb;
+          const sat = 1.24;
+          rr = clamp(lumRaw + (rr - lumRaw) * sat, 0, 1);
+          gg = clamp(lumRaw + (gg - lumRaw) * sat, 0, 1);
+          bb = clamp(lumRaw + (bb - lumRaw) * sat, 0, 1);
+
+          const lumaRaw = clamp(0.2126 * rr + 0.7152 * gg + 0.0722 * bb, 0, 1);
+
+          // Gentle face-centered spotlight so eyes, rosy cheeks, lips & silver clip pop crisply
+          // while bright white pillow/wall edges stay softly balanced behind the subject
+          const faceDx = (uNorm - 0.50) * 2.0;
+          const faceDy = (vNorm - 0.36) * 2.0;
+          const faceDist = Math.sqrt(faceDx * faceDx * 1.05 + faceDy * faceDy * 1.15);
+          const faceSpot = smoothstep(1.18, 0.18, faceDist);
+          const lumGain = 0.86 + faceSpot * 0.32;
+          rr = clamp(rr * lumGain, 0, 1);
+          gg = clamp(gg * lumGain, 0, 1);
+          bb = clamp(bb * lumGain, 0, 1);
+          const luma = clamp(lumaRaw * lumGain, 0, 1);
+
+          // Soft portrait edge vignette so harsh photo corners melt smoothly into #05050b
+          // while preserving full face, hair clip, yellow strap & green knit
+          const dxN = (uNorm - 0.5) * 2.0;
+          const dyN = (vNorm - 0.52) * 2.0;
+          const radial = Math.sqrt(dxN * dxN * 0.92 + dyN * dyN * 0.94);
+          const edgeMask = smoothstep(1.16, 0.74, radial);
+          if (edgeMask < 0.04) continue;
+
+          const tx = (uNorm - 0.5) * dispW;
+          const ty = PORTRAIT_CENTER_Y + (0.5 - vNorm) * dispH;
+          // Subtle 3D facial depth relief (bright highlights sit softly closer in +Z)
+          const tz = (luma - 0.42) * 0.52 * edgeMask;
+
+          let glyphIdx;
+          if (useCustom) {
+            const ch = customSeq[customCursor % customSeq.length];
+            customCursor++;
+            glyphIdx = glyphIndexMap.get(ch) ?? 0;
+          } else {
+            // Map brightness to curated code characters ordered by visual density (rich midtones for facial features!)
+            const gNorm = clamp(Math.pow(luma, 0.74), 0, 0.999);
+            glyphIdx = Math.floor(gNorm * activeGlyphPool.length);
+          }
+
+          tmpTargets.push(tx, ty, tz);
+          tmpRgbs.push(rr, gg, bb);
+          tmpLumas.push(luma);
+          tmpMasks.push(edgeMask);
+          tmpGlyphs.push(glyphIdx);
+
+          // Base font/point size responsive to grid step so glyphs tile crisply with rich facial readability
+          const baseSz = cellWorldSize * (1.44 + luma * 0.24);
+          tmpSizes.push(baseSz);
+        }
+      }
+
+      pCount = tmpLumas.length;
+      container.dataset.particles = String(pCount);
+
+      pCurPos = new Float32Array(pCount * 3);
+      pVel = new Float32Array(pCount * 3);
+      pStartPos = new Float32Array(pCount * 3);
+      pTargetPos = new Float32Array(tmpTargets);
+      pTrueRgb = new Float32Array(tmpRgbs);
+      pLuma = new Float32Array(tmpLumas);
+      pAlphaMask = new Float32Array(tmpMasks);
+      pDelay = new Float32Array(pCount);
+      pPhase = new Float32Array(pCount);
+      pSwirlDir = new Float32Array(pCount);
+      pBaseGlyph = new Float32Array(tmpGlyphs);
+      pCurGlyph = new Float32Array(tmpGlyphs);
+      pEnergy = new Float32Array(pCount);
+      pColorBuf = new Float32Array(pCount * 3);
+      pSizeBuf = new Float32Array(tmpSizes);
+
+      const maxR = Math.hypot(dispW * 0.5, dispH * 0.55);
+
+      for (let i = 0; i < pCount; i++) {
+        const i3 = i * 3;
+        const tx = pTargetPos[i3];
+        const ty = pTargetPos[i3 + 1];
+        const tz = pTargetPos[i3 + 2];
+
+        // Phase 1 floating 3D code cloud scattered broadly across dark midnight canvas
+        const ang = Math.random() * Math.PI * 2;
+        const rad = 1.2 + Math.pow(Math.random(), 0.62) * 7.6;
+        const sx = Math.cos(ang) * rad * 1.15;
+        const sy = Math.sin(ang) * rad * 0.82;
+        const sz = (Math.random() - 0.5) * 6.5;
+
+        pStartPos[i3] = sx;
+        pStartPos[i3 + 1] = sy;
+        pStartPos[i3 + 2] = sz;
+
+        pCurPos[i3] = resetTimeline ? sx : tx;
+        pCurPos[i3 + 1] = resetTimeline ? sy : ty;
+        pCurPos[i3 + 2] = resetTimeline ? sz : tz;
+
+        // Stagger inward assembly gracefully from eyes/center outward!
+        const distEyes = Math.hypot(tx - eyesFocalX, ty - eyesFocalY);
+        pDelay[i] = (distEyes / maxR) * 1.12 + Math.random() * 0.24;
+        pPhase[i] = Math.random() * Math.PI * 2;
+        pSwirlDir[i] = Math.random() < 0.5 ? 1 : -1;
+
+        computeModeColor(
+          pTrueRgb[i3],
+          pTrueRgb[i3 + 1],
+          pTrueRgb[i3 + 2],
+          pLuma[i],
+          colorMode,
+          pColorBuf,
+          i3
+        );
+      }
+
+      if (particlePoints) {
+        stageGroup.remove(particlePoints);
+        particleGeo.dispose();
+        particleMat.dispose();
+      }
+
+      particleGeo = new THREE.BufferGeometry();
+      particleGeo.setAttribute("position", new THREE.BufferAttribute(pCurPos, 3));
+      particleGeo.setAttribute("aColor", new THREE.BufferAttribute(pColorBuf, 3));
+      particleGeo.setAttribute("aSize", new THREE.BufferAttribute(pSizeBuf, 1));
+      particleGeo.setAttribute("aGlyph", new THREE.BufferAttribute(pCurGlyph, 1));
+      particleGeo.setAttribute("aAlpha", new THREE.BufferAttribute(pAlphaMask, 1));
+      particleGeo.setAttribute("aEnergy", new THREE.BufferAttribute(pEnergy, 1));
+      particleGeo.setAttribute("aLuma", new THREE.BufferAttribute(pLuma, 1));
+
+      particleMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.NormalBlending,
+        uniforms: {
+          tAtlas: { value: glyphAtlasTex },
+          uAtlasGrid: { value: new THREE.Vector2(atlasCols, atlasRows) },
+          uDpr: { value: dpr },
+          uViewportScale: { value: window.innerHeight / (2.0 * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5))) },
+          uGlowStrength: { value: colorMode === "true" ? 0.32 : colorMode === "cyber" ? 0.54 : 0.48 },
+        },
+        vertexShader: /* glsl */ `
+          attribute vec3 aColor;
+          attribute float aSize;
+          attribute float aGlyph;
+          attribute float aAlpha;
+          attribute float aEnergy;
+          attribute float aLuma;
+
+          uniform float uDpr;
+          uniform float uViewportScale;
+
+          varying vec3 vColor;
+          varying float vGlyph;
+          varying float vAlpha;
+          varying float vEnergy;
+          varying float vLuma;
+
+          void main() {
+            vColor = aColor;
+            vGlyph = aGlyph;
+            vAlpha = aAlpha;
+            vEnergy = aEnergy;
+            vLuma = aLuma;
+
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            gl_Position = projectionMatrix * mv;
+
+            float worldSize = aSize * (1.0 + aEnergy * 0.42);
+            float pxSize = (worldSize * uViewportScale * uDpr) / max(-mv.z, 0.5);
+            gl_PointSize = clamp(pxSize, 2.0, 48.0);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform sampler2D tAtlas;
+          uniform vec2 uAtlasGrid;
+          uniform float uGlowStrength;
+
+          varying vec3 vColor;
+          varying float vGlyph;
+          varying float vAlpha;
+          varying float vEnergy;
+          varying float vLuma;
+
+          void main() {
+            float idx = floor(vGlyph + 0.5);
+            float col = mod(idx, uAtlasGrid.x);
+            float row = floor(idx / uAtlasGrid.x);
+
+            vec2 cellUv = (vec2(col, row) + clamp(gl_PointCoord, 0.02, 0.98)) / uAtlasGrid;
+            float glyphA = texture2D(tAtlas, cellUv).a;
+
+            // Soft retro phosphor glow halo around bright characters & hovered sparks
+            float d = length(gl_PointCoord - 0.5) * 2.0;
+            float halo = pow(smoothstep(1.0, 0.0, d), 2.5) * (vLuma * uGlowStrength + vEnergy * 0.55);
+
+            float outA = clamp(glyphA * 1.15 + halo * 0.42, 0.0, 1.0) * vAlpha;
+            if (outA < 0.02) discard;
+
+            // Brief luminous highlight glow when particles scatter on mouse/touch or flicker
+            vec3 finalCol = vColor * (0.98 + vLuma * 0.24);
+            finalCol = mix(finalCol, vec3(1.0, 0.96, 0.88), clamp(vEnergy * 0.72, 0.0, 0.85));
+            finalCol += vColor * halo * 0.45;
+
+            gl_FragColor = vec4(finalCol, outA);
+          }
+        `,
+      });
+
+      particlePoints = new THREE.Points(particleGeo, particleMat);
+      particlePoints.frustumCulled = false;
+      stageGroup.add(particlePoints);
+
+      if (resetTimeline) {
+        simTime = 0.0;
+      } else {
+        // Keep living portrait state when tweaking density/custom text mid-view
+        simTime = Math.max(simTime, PHASE2_END + 0.2);
+      }
+    }
+
+    // =========================================================================
+    // 5. ANIMATION LOOP (3 PHASES + SPRING REPULSION + LIVE CHARACTER MUTATION)
+    // =========================================================================
+    const statusLabel = document.getElementById("status-label");
+
+    function updateStatus(t) {
+      let code;
+      if (t < PHASE1_END) code = "01 // CODE CLOUD";
+      else if (t < PHASE2_END) code = "02 // ASSEMBLING";
+      else code = "03 // LIVING PORTRAIT";
+      if (code !== currentPhaseCode) {
+        currentPhaseCode = code;
+        if (statusLabel) statusLabel.textContent = code;
+      }
+    }
+
+    function stepParticles(dt) {
+      if (!particleGeo || pCount === 0) return;
+
+      const t = simTime;
+      const assembling = t >= PHASE1_END && t < PHASE2_END + 0.6;
+      const living = t >= PHASE2_END - 0.35;
+
+      // Update live 2–5% character mutation in Phase 3 (Living Code Portrait)
+      mutateAccum += dt;
+      if (mutateAccum >= 0.095) {
+        mutateAccum = 0;
+        const poolLen = activeGlyphPool.length;
+        if (poolLen > 1) {
+          const mutateCount = Math.floor(pCount * 0.036); // ~3.6% live code flicker
+          for (let m = 0; m < mutateCount; m++) {
+            const k = Math.floor(Math.random() * pCount);
+            if (Math.random() < 0.62) {
+              // Restore back to exact tonal/custom character
+              pCurGlyph[k] = pBaseGlyph[k];
+            } else {
+              // Mutate to a neighboring density/code character without breaking facial clarity
+              const delta = (Math.random() < 0.5 ? -1 : 1) * (1 + Math.floor(Math.random() * 2));
+              pCurGlyph[k] = clamp(pBaseGlyph[k] + delta, 0, poolLen - 1);
+              pEnergy[k] = Math.max(pEnergy[k], 0.28);
+            }
+          }
+          particleGeo.attributes.aGlyph.needsUpdate = true;
+        }
+      }
+
+      // Compute raycast pointer position on z = 0 portrait plane
+      if (pointer.active) {
+        raycaster.setFromCamera({ x: pointer.ndcX, y: pointer.ndcY }, camera);
+        if (raycaster.ray.intersectPlane(zPlane, hitVec)) {
+          // Account for subtle stage rotation inverse approximation
+          pointer.worldX = hitVec.x;
+          pointer.worldY = hitVec.y;
+        }
+      }
+
+      const repelRadius = 1.05;
+      const repelR2 = repelRadius * repelRadius;
+      const springK = 16.5;
+      const damping = Math.exp(-6.8 * dt);
+
+      for (let i = 0; i < pCount; i++) {
+        const i3 = i * 3;
+        const ph = pPhase[i];
+        const tx = pTargetPos[i3];
+        const ty = pTargetPos[i3 + 1];
+        const tz = pTargetPos[i3 + 2];
+
+        // Phase 1: Floating Code Cloud (0s - 1.5s)
+        if (t < PHASE1_END) {
+          const sx = pStartPos[i3];
+          const sy = pStartPos[i3 + 1];
+          const sz = pStartPos[i3 + 2];
+          pCurPos[i3] = sx + Math.sin(t * 1.15 + ph) * 0.26;
+          pCurPos[i3 + 1] = sy + Math.cos(t * 0.95 + ph * 1.3) * 0.24;
+          pCurPos[i3 + 2] = sz + Math.sin(t * 0.8 + ph * 1.7) * 0.28;
+          pVel[i3] = pVel[i3 + 1] = pVel[i3 + 2] = 0;
+          // Gentle twinkling data dust glow
+          pEnergy[i] = 0.22 + 0.32 * (0.5 + 0.5 * Math.sin(t * 4.5 + ph * 3.0));
+          continue;
+        }
+
+        // Phase 2: Staggered inward swirl assembly (1.5s - 4.8s)
+        const localT = (t - PHASE1_END - pDelay[i]) / 2.15;
+        if (localT < 1.0) {
+          const u = clamp(localT, 0, 1);
+          const e = easeOutCubic(u);
+          const inv = 1 - e;
+
+          const sx = pStartPos[i3] + Math.sin(PHASE1_END * 1.15 + ph) * 0.26;
+          const sy = pStartPos[i3 + 1] + Math.cos(PHASE1_END * 0.95 + ph * 1.3) * 0.24;
+          const sz = pStartPos[i3 + 2] + Math.sin(PHASE1_END * 0.8 + ph * 1.7) * 0.28;
+
+          // Cinematic vortex swirl curve as particles pull inward into the face
+          const swirlAngle = inv * inv * 1.95 * pSwirlDir[i];
+          const cs = Math.cos(swirlAngle);
+          const sn = Math.sin(swirlAngle);
+          const dx = sx - tx;
+          const dy = sy - ty;
+
+          const rx = tx + (dx * cs - dy * sn) * inv;
+          const ry = ty + (dx * sn + dy * cs) * inv;
+          const rz = tz + (sz - tz) * inv + Math.sin(u * Math.PI) * 0.55;
+
+          pCurPos[i3] = rx;
+          pCurPos[i3 + 1] = ry;
+          pCurPos[i3 + 2] = rz;
+          pVel[i3] = pVel[i3 + 1] = pVel[i3 + 2] = 0;
+          // Bright luminous arrival spark right as particle locks in
+          pEnergy[i] = Math.sin(u * Math.PI) * 0.45 + (u < 0.01 ? 0.25 : 0.0);
+          continue;
+        }
+
+        // Phase 3: Living Code Portrait (4.8s+) with micro-breathing + cursor spring repulsion
+        const breatheX = Math.sin(t * 1.65 + ty * 1.25 + ph * 0.25) * 0.014;
+        const breatheY = Math.cos(t * 1.45 + tx * 1.15 + ph * 0.25) * 0.014;
+        const breatheZ = Math.sin(t * 1.9 + tx * 0.9 + ty * 0.9) * 0.045;
+
+        const goalX = tx + breatheX;
+        const goalY = ty + breatheY;
+        const goalZ = tz + breatheZ;
+
+        let cx = pCurPos[i3];
+        let cy = pCurPos[i3 + 1];
+        let cz = pCurPos[i3 + 2];
+
+        // Spring pull back toward breathing facial position
+        let vx = (pVel[i3] + (goalX - cx) * springK * dt) * damping;
+        let vy = (pVel[i3 + 1] + (goalY - cy) * springK * dt) * damping;
+        let vz = (pVel[i3 + 2] + (goalZ - cz) * springK * dt) * damping;
+
+        // Interactive Mouse / Touch repulsion force
+        if (pointer.active) {
+          const mdx = cx - pointer.worldX;
+          const mdy = cy - pointer.worldY;
+          const d2 = mdx * mdx + mdy * mdy;
+          if (d2 < repelR2 && d2 > 0.00001) {
+            const dist = Math.sqrt(d2);
+            const force = (1.0 - dist / repelRadius);
+            const push = force * force * 24.0 * dt;
+            vx += (mdx / dist) * push;
+            vy += (mdy / dist) * push;
+            vz += force * 11.0 * dt;
+            pEnergy[i] = Math.min(1.0, Math.max(pEnergy[i], force * 1.05));
+          }
+        }
+
+        cx += vx * dt;
+        cy += vy * dt;
+        cz += vz * dt;
+
+        pCurPos[i3] = cx;
+        pCurPos[i3 + 1] = cy;
+        pCurPos[i3 + 2] = cz;
+        pVel[i3] = vx;
+        pVel[i3 + 1] = vy;
+        pVel[i3 + 2] = vz;
+
+        // Decay hover/mutation glow smoothly
+        pEnergy[i] *= Math.exp(-3.8 * dt);
+      }
+
+      particleGeo.attributes.position.needsUpdate = true;
+      particleGeo.attributes.aEnergy.needsUpdate = true;
+    }
+
+    function stepCute3DGreeting(t) {
+      // Bouncy 3D spring reveal as the portrait finishes assembling (t = 2.9s .. 4.3s)
+      const rev = clamp((t - 2.75) / 1.35, 0, 1);
+      // Slight elastic cute bounce overshoot
+      const s = rev === 0 ? 0.001 : rev === 1 ? 1.0 :
+        1 + Math.pow(2, -7 * rev) * Math.sin((rev * 10 - 0.75) * ((2 * Math.PI) / 3)) * 0.45;
+      const clampedS = Math.max(0.001, rev < 0.02 ? 0.001 : s);
+
+      greetingGroup.scale.setScalar(clampedS);
+      greetingGroup.position.y = 3.55 + Math.sin(t * 1.85) * 0.09;
+      // Show off real 3D extruded bevel depth with graceful playful 3D sway + pointer parallax
+      greetingGroup.rotation.y = Math.sin(t * 0.95) * 0.16 + pointer.smoothNdcX * 0.18;
+      greetingGroup.rotation.x = Math.cos(t * 1.15) * 0.06 - pointer.smoothNdcY * 0.12;
+      greetingGroup.rotation.z = Math.sin(t * 0.72) * 0.025;
+
+      // Animate cute 3D charms orbiting gently around "Chúc Mừng Năm Mới 2027"
+      for (const ch of cuteCharms) {
+        ch.obj.position.y = ch.base.y + Math.sin(t * 2.4 + ch.phase) * 0.09;
+        ch.obj.rotation.y = t * 1.35 + ch.phase;
+        ch.obj.rotation.z = Math.sin(t * 1.8 + ch.phase) * 0.25;
+        const pulse = ch.baseScale * (0.94 + 0.10 * Math.sin(t * 3.2 + ch.phase));
+        ch.obj.scale.setScalar(pulse);
+      }
+
+      // Reveal cute 3D sub-wish pill gently after assembly
+      const subRev = smoothstep(3.5, 4.7, t);
+      subWishGroup.scale.setScalar(Math.max(0.001, subRev));
+      subWishGroup.position.y = -3.38 + Math.sin(t * 1.5 + 1.0) * 0.045;
+      subWishGroup.rotation.y = Math.sin(t * 0.7 + 0.8) * 0.07 + pointer.smoothNdcX * 0.10;
+      subWishGroup.rotation.x = -pointer.smoothNdcY * 0.08;
+    }
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.045, clock.getDelta());
+      simTime += dt;
+
+      // Smooth pointer parallax for the entire 3D stage
+      pointer.smoothNdcX += ((pointer.active ? pointer.ndcX : 0) - pointer.smoothNdcX) * 0.06;
+      pointer.smoothNdcY += ((pointer.active ? pointer.ndcY : 0) - pointer.smoothNdcY) * 0.06;
+      stageGroup.rotation.y = pointer.smoothNdcX * 0.11;
+      stageGroup.rotation.x = -pointer.smoothNdcY * 0.08;
+
+      bgStarMat.uniforms.uTime.value = simTime;
+      updateStatus(simTime);
+      stepParticles(dt);
+      stepCute3DGreeting(simTime);
+
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // 6. IMAGE LOADING (DEFAULT portrait.jpg + UPLOAD / DRAG-AND-DROP FALLBACK)
+    // =========================================================================
+    function loadImageUrl(url, resetTimeline = true) {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        sourceImage = img;
+        samplePortraitToParticles(img, resetTimeline);
+      };
+      img.onerror = () => {
+        document.getElementById("cors-fallback").classList.add("show");
+      };
+      img.src = url;
+    }
+
+    function handleUserFile(file) {
+      if (!file || !file.type.startsWith("image/")) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        if (typeof ev.target?.result === "string") {
+          loadImageUrl(ev.target.result, true);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // =========================================================================
+    // 7. CONTROLS & INTERACTIONS
+    // =========================================================================
+    const btnReplay = document.getElementById("btn-replay");
+    const modeBtns = Array.from(document.querySelectorAll(".mode-btn"));
+    const densitySlider = document.getElementById("density-slider");
+    const customInput = document.getElementById("custom-text-input");
+    const btnClearText = document.getElementById("btn-clear-text");
+    const btnToggleCrt = document.getElementById("btn-toggle-crt");
+    const crtOverlay = document.getElementById("crt-overlay");
+    const fileInput = document.getElementById("image-file-input");
+    const btnUpload = document.getElementById("btn-upload-image");
+    const btnFallbackUpload = document.getElementById("btn-fallback-upload");
+    const dropBanner = document.getElementById("drop-banner");
+
+    btnReplay.addEventListener("click", () => {
+      // Cycle cute Tet sub-wish gently on each replay too!
+      subWishIndex = (subWishIndex + 1) % NEW_YEAR_SUB_WISHES.length;
+      buildCute3DGreeting();
+      if (sourceImage) {
+        samplePortraitToParticles(sourceImage, true);
+      } else {
+        simTime = 0.0;
+      }
+    });
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.mode;
+        if (!mode || mode === colorMode) return;
+        colorMode = mode;
+        modeBtns.forEach((b) => {
+          const active = b.dataset.mode === colorMode;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-checked", String(active));
+        });
+        applyColorModeToParticles();
+      });
+    });
+
+    let densityTimer = null;
+    densitySlider.addEventListener("input", () => {
+      gridDensity = Number(densitySlider.value) || 96;
+      clearTimeout(densityTimer);
+      densityTimer = setTimeout(() => {
+        if (sourceImage) samplePortraitToParticles(sourceImage, false);
+      }, 45);
+    });
+
+    let textTimer = null;
+    customInput.addEventListener("input", () => {
+      customString = customInput.value;
+      btnClearText.classList.toggle("visible", customString.length > 0);
+      clearTimeout(textTimer);
+      textTimer = setTimeout(() => {
+        if (sourceImage) samplePortraitToParticles(sourceImage, false);
+      }, 80);
+    });
+
+    btnClearText.addEventListener("click", () => {
+      customInput.value = "";
+      customString = "";
+      btnClearText.classList.remove("visible");
+      if (sourceImage) samplePortraitToParticles(sourceImage, false);
+    });
+
+    btnToggleCrt.addEventListener("click", () => {
+      const isOff = crtOverlay.classList.toggle("off");
+      btnToggleCrt.classList.toggle("crt-on", !isOff);
+      btnToggleCrt.setAttribute("aria-pressed", String(!isOff));
+    });
+
+    btnUpload.addEventListener("click", () => fileInput.click());
+    btnFallbackUpload.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => {
+      if (fileInput.files && fileInput.files[0]) {
+        handleUserFile(fileInput.files[0]);
+        fileInput.value = "";
+      }
+    });
+
+    // Drag & Drop image support anywhere on viewport
+    let dragCounter = 0;
+    window.addEventListener("dragenter", (ev) => {
+      ev.preventDefault();
+      dragCounter++;
+      dropBanner.classList.add("show");
+    });
+    window.addEventListener("dragover", (ev) => ev.preventDefault());
+    window.addEventListener("dragleave", () => {
+      dragCounter = Math.max(0, dragCounter - 1);
+      if (dragCounter === 0) dropBanner.classList.remove("show");
+    });
+    window.addEventListener("drop", (ev) => {
+      ev.preventDefault();
+      dragCounter = 0;
+      dropBanner.classList.remove("show");
+      const file = ev.dataTransfer?.files?.[0];
+      if (file) handleUserFile(file);
+    });
+
+    // Keyboard shortcut: Press H to toggle UI visibility for clean screen recording
+    window.addEventListener("keydown", (ev) => {
+      if (document.activeElement === customInput) return;
+      if (ev.key === "h" || ev.key === "H") {
+        document.body.classList.toggle("ui-hidden");
+      } else if (ev.key === "r" || ev.key === "R") {
+        btnReplay.click();
+      }
+    });
+
+    // Pointer move & touch tracking for particle repulsion + 3D parallax
+    function updatePointerFromEvent(ev) {
+      pointer.ndcX = (ev.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
+      pointer.ndcY = -((ev.clientY / Math.max(window.innerHeight, 1)) * 2 - 1);
+      pointer.active = true;
+    }
+    container.addEventListener("pointermove", updatePointerFromEvent);
+    container.addEventListener("pointerdown", updatePointerFromEvent);
+    container.addEventListener("pointerleave", () => {
+      pointer.active = false;
+      pointer.worldX = 999;
+      pointer.worldY = 999;
+    });
+    container.addEventListener("pointerup", (ev) => {
+      if (ev.pointerType !== "mouse") {
+        pointer.active = false;
+        pointer.worldX = 999;
+        pointer.worldY = 999;
+      }
+    });
+
+    // Responsive Resize
+    window.addEventListener("resize", () => {
+      const w = window.innerWidth;
+      const h = Math.max(window.innerHeight, 1);
+      const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+      camera.aspect = w / h;
+      camera.position.z = computeCameraZ();
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(nextDpr);
+      renderer.setSize(w, h);
+      bgStarMat.uniforms.uDpr.value = nextDpr;
+      if (particleMat) {
+        particleMat.uniforms.uDpr.value = nextDpr;
+        particleMat.uniforms.uViewportScale.value =
+          h / (2.0 * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)));
+      }
+    });
+
+    // Wait for rounded Vietnamese web fonts before painting the 3D extruded greeting & glyph atlas
+    Promise.race([
+      document.fonts.ready,
+      new Promise((resolve) => setTimeout(resolve, 900)),
+    ]).then(() => {
+      buildCute3DGreeting();
+      loadImageUrl("portrait.jpg", true);
+    });
+
+    animate();
+  </script>
+
+  <!-- Seamless Shared Background Music HUD -->
+  <script>
+    window.addEventListener("DOMContentLoaded", () => {
+      const engine = window.TetBgMusic;
+      const wrap = document.getElementById("music-hud-wrap");
+      const btn = document.getElementById("p-music-btn");
+      const label = document.getElementById("p-music-label");
+      const popover = document.getElementById("p-music-popover");
+      const kicker = document.getElementById("pmp-kicker");
+      const titleEl = document.getElementById("pmp-title");
+      const playBtn = document.getElementById("pmp-play-btn");
+      const listEl = document.getElementById("pmp-list");
+      const volSlider = document.getElementById("pmp-volume");
+      const volVal = document.getElementById("pmp-vol-val");
+      const backLink = document.getElementById("back-home-link");
+
+      if (!engine || !wrap || !btn || !popover || !listEl) return;
+      wrap.style.display = "block";
+
+      let open = false;
+      function setOpen(next) {
+        open = Boolean(next);
+        popover.classList.toggle("hidden", !open);
+        btn.setAttribute("aria-expanded", String(open));
+      }
+
+      function renderTracks(st) {
+        listEl.innerHTML = "";
+        st.tracks.forEach((tr, idx) => {
+          const active = idx === st.currentTrackIndex;
+          const item = document.createElement("button");
+          item.type = "button";
+          item.role = "radio";
+          item.setAttribute("aria-checked", String(active));
+          item.className = `pmp-track${active ? " active" : ""}`;
+          item.innerHTML = `
+            <span class="pmp-track-info">
+              <span class="pmp-track-title">${tr.title}</span>
+              <span class="pmp-track-sub">${tr.subtitle || ""}</span>
+            </span>
+            <span class="pmp-track-badge">${active && st.isPlaying ? "Đang phát" : tr.badge || tr.duration || ""}</span>
+          `;
+          item.addEventListener("click", () => engine.selectTrack(tr.id, true));
+          listEl.appendChild(item);
+        });
+      }
+
+      function sync(st, eventType) {
+        const pct = Math.round(st.volume * 100);
+        btn.classList.toggle("is-playing", st.isPlaying);
+        if (label) label.textContent = st.isPlaying ? st.currentTrack.title : "Nhạc nền";
+        if (kicker) {
+          kicker.textContent = st.isPlaying
+            ? "BGM // PLAYING"
+            : st.userPaused
+              ? "BGM // PAUSED"
+              : "BGM // READY";
+        }
+        if (titleEl) titleEl.textContent = st.currentTrack.title;
+        if (playBtn) playBtn.textContent = st.isPlaying ? "Tạm dừng" : "Phát";
+        if (volSlider && document.activeElement !== volSlider) {
+          volSlider.value = String(pct);
+        }
+        if (volVal) volVal.textContent = `${pct}%`;
+        if (eventType !== "volume") renderTracks(st);
+      }
+
+      btn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const st = engine.getState();
+        if (!open && !st.isPlaying && !st.userPaused) {
+          engine.play({ fromUserToggle: true });
+        }
+        setOpen(!open);
+      });
+      playBtn.addEventListener("click", () => engine.toggle());
+      volSlider.addEventListener("input", () => {
+        const nextPct = Number(volSlider.value);
+        engine.setVolume(nextPct / 100);
+        volVal.textContent = `${nextPct}%`;
+      });
+      document.addEventListener("click", (ev) => {
+        if (!open) return;
+        const target = ev.target;
+        if (target && typeof target.closest === "function" && target.closest("[data-music-control]")) {
+          return;
+        }
+        setOpen(false);
+      });
+      document.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape" && open) setOpen(false);
+      });
+      if (backLink) {
+        backLink.addEventListener("click", () => engine.persist());
+      }
+      engine.subscribe(sync);
+    });
+  </script>
+</body>
+</html>

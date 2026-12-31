@@ -322,7 +322,7 @@ img {
 .top-right-group {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   flex-shrink: 0;
 }
 
@@ -378,6 +378,34 @@ img {
   transform: scale(1.1) rotate(-8deg);
   background: radial-gradient(circle at 35% 28%, #3c0a23 0%, #0b0710 80%);
   box-shadow: 0 6px 18px rgba(255, 42, 133, 0.58), 0 0 12px rgba(0, 255, 102, 0.28);
+}
+
+/* Midnight Cobalt & Gold 3D Sky Box Top Shortcut Button */
+.icon-circle-btn.skybox-portal-btn {
+  background: radial-gradient(circle at 35% 28%, #152369 0%, #060512 80%);
+  border: 1.4px solid rgba(255, 216, 107, 0.62);
+  color: #6ea2ff;
+  text-decoration: none;
+  box-shadow: 0 4px 14px rgba(45, 92, 230, 0.36), inset 0 0 8px rgba(255, 216, 107, 0.22);
+}
+.icon-circle-btn.skybox-portal-btn:hover {
+  transform: scale(1.1) rotate(8deg);
+  background: radial-gradient(circle at 35% 28%, #1f3392 0%, #08071a 82%);
+  box-shadow: 0 6px 18px rgba(255, 216, 107, 0.54), 0 0 12px rgba(96, 165, 255, 0.34);
+}
+
+/* Pastel Cyber Pink & Cyan 3D Code Portrait Top Shortcut Button */
+.icon-circle-btn.portrait-portal-btn {
+  background: radial-gradient(circle at 35% 28%, #2e1038 0%, #070611 80%);
+  border: 1.4px solid rgba(112, 236, 255, 0.58);
+  color: #ff8ed0;
+  text-decoration: none;
+  box-shadow: 0 4px 14px rgba(255, 110, 194, 0.32), inset 0 0 8px rgba(112, 236, 255, 0.22);
+}
+.icon-circle-btn.portrait-portal-btn:hover {
+  transform: scale(1.1) rotate(-6deg);
+  background: radial-gradient(circle at 35% 28%, #451552 0%, #090817 82%);
+  box-shadow: 0 6px 18px rgba(112, 236, 255, 0.5), 0 0 12px rgba(255, 124, 198, 0.42);
 }
 
 /* Hero Custom Avatar Ribbon on Page 1 */
@@ -488,8 +516,8 @@ img {
 }
 
 .icon-circle-btn {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -2945,6 +2973,152 @@ img {
   place-items: center;
   background: rgba(255, 42, 133, 0.22);
   color: #ff69ad;
+}
+
+/* ==========================================================================
+   3D SKY IN A BOX PORTAL CARD (Page 5 Second Grand Finale)
+   ========================================================================== */
+.skybox-portal-card {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 15px;
+  border-radius: 22px;
+  text-decoration: none;
+  background:
+    radial-gradient(circle at 12% 24%, rgba(36, 76, 224, 0.36), transparent 54%),
+    radial-gradient(circle at 90% 85%, rgba(255, 216, 107, 0.22), transparent 52%),
+    #060512;
+  border: 1.5px solid rgba(255, 216, 107, 0.44);
+  box-shadow: 0 14px 32px -12px rgba(38, 72, 212, 0.48), inset 0 1px 0 rgba(255, 240, 195, 0.14);
+  color: #fff;
+  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.24s ease, border-color 0.24s ease;
+}
+.skybox-portal-card:hover {
+  transform: translateY(-3px) scale(1.01);
+  border-color: rgba(255, 224, 128, 0.85);
+  box-shadow: 0 18px 36px -10px rgba(255, 216, 107, 0.42), 0 0 20px rgba(68, 118, 255, 0.26);
+}
+.skybox-portal-orb {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 40% 35%, rgba(44, 88, 240, 0.34), rgba(7, 6, 20, 0.94));
+  border: 1px solid rgba(255, 216, 107, 0.56);
+  color: #74aaff;
+  box-shadow: 0 0 18px rgba(255, 216, 107, 0.34);
+}
+.skybox-portal-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.skybox-portal-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  color: #ffd86b;
+}
+.skybox-portal-title {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  line-height: 1.22;
+  color: #fff8ea;
+}
+.skybox-portal-sub {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: rgba(226, 232, 255, 0.82);
+}
+.skybox-portal-arrow {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 216, 107, 0.2);
+  color: #ffd86b;
+}
+
+/* ==========================================================================
+   3D CODE PARTICLE PORTRAIT PORTAL CARD (Page 5 Third Grand Finale)
+   ========================================================================== */
+.portrait-portal-card {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 15px;
+  border-radius: 22px;
+  text-decoration: none;
+  background:
+    radial-gradient(circle at 14% 22%, rgba(255, 114, 196, 0.28), transparent 54%),
+    radial-gradient(circle at 88% 82%, rgba(92, 224, 255, 0.22), transparent 52%),
+    #070611;
+  border: 1.5px solid rgba(112, 232, 255, 0.44);
+  box-shadow: 0 14px 32px -12px rgba(255, 102, 186, 0.38), inset 0 1px 0 rgba(255, 236, 248, 0.14);
+  color: #fff;
+  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.24s ease, border-color 0.24s ease;
+}
+.portrait-portal-card:hover {
+  transform: translateY(-3px) scale(1.01);
+  border-color: rgba(255, 152, 212, 0.85);
+  box-shadow: 0 18px 36px -10px rgba(112, 232, 255, 0.36), 0 0 20px rgba(255, 112, 194, 0.3);
+}
+.portrait-portal-orb {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 40% 35%, rgba(255, 110, 192, 0.32), rgba(10, 8, 22, 0.94));
+  border: 1px solid rgba(112, 232, 255, 0.56);
+  color: #ff94d4;
+  box-shadow: 0 0 18px rgba(112, 232, 255, 0.3);
+}
+.portrait-portal-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.portrait-portal-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  color: #7eeeff;
+}
+.portrait-portal-title {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  line-height: 1.22;
+  color: #fff6fb;
+}
+.portrait-portal-sub {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: rgba(236, 228, 255, 0.82);
+}
+.portrait-portal-arrow {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(112, 232, 255, 0.2);
+  color: #82efff;
 }
 
 /* ==========================================================================

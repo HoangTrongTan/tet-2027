@@ -2122,8 +2122,15 @@
       }
     });
 
-    // Save exact music timestamp right before navigating to the 3D Rose page
-    ["#rose-3d-top-link", "#rose-portal-card"].forEach((sel) => {
+    // Save exact music timestamp right before navigating to the 3D pages
+    [
+      "#rose-3d-top-link",
+      "#rose-portal-card",
+      "#sky-box-3d-top-link",
+      "#sky-box-portal-card",
+      "#portrait-code-3d-top-link",
+      "#portrait-portal-card",
+    ].forEach((sel) => {
       const link = $(sel);
       if (link) {
         link.addEventListener("click", () => engine.persist());

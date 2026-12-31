@@ -191,6 +191,25 @@
       <path d="M12 18.8C9.8 18.7 8.2 17.5 7.6 15.9C9.4 16 10.9 17 12 18.8Z" fill="#00ff66" opacity="0.88" />
     </symbol>
 
+    <!-- Glowing 3D Sky In A Box Portal Icon -->
+    <symbol id="ico-skybox" viewBox="0 0 24 24">
+      <rect x="4.5" y="11" width="15" height="9" rx="2" fill="currentColor" opacity="0.22" stroke="currentColor" stroke-width="1.7" />
+      <line x1="12" y1="11" x2="12" y2="20" stroke="#ffd86b" stroke-width="2" />
+      <line x1="4.5" y1="15.2" x2="19.5" y2="15.2" stroke="#ffd86b" stroke-width="1.8" />
+      <path d="M12 3.2V7.2M8.4 4.9L10.4 7.7M15.6 4.9L13.6 7.7" stroke="#ffd86b" stroke-width="1.7" stroke-linecap="round" />
+      <circle cx="12" cy="3" r="1.15" fill="#fff4c4" />
+      <circle cx="7.4" cy="4.8" r="0.95" fill="#63e6ff" />
+      <circle cx="16.6" cy="4.8" r="0.95" fill="#ff74c4" />
+    </symbol>
+
+    <!-- Glowing 3D Code Particle Portrait Portal Icon -->
+    <symbol id="ico-portrait-code" viewBox="0 0 24 24">
+      <circle cx="12" cy="9.2" r="3.4" fill="currentColor" opacity="0.24" stroke="currentColor" stroke-width="1.7" />
+      <path d="M6.4 19.2C7.2 15.8 9.3 14.2 12 14.2C14.7 14.2 16.8 15.8 17.6 19.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+      <path d="M5.2 6.8L3.4 8.6L5.2 10.4M18.8 6.8L20.6 8.6L18.8 10.4" fill="none" stroke="#ffd875" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" />
+      <circle cx="12" cy="3.6" r="1.1" fill="#70f0ff" />
+    </symbol>
+
     <!-- Play / Pause / Download / Arrow Left -->
     <symbol id="ico-play" viewBox="0 0 24 24">
       <path d="M8 5.8L18.2 12L8 18.2V5.8Z" fill="currentColor" />
@@ -307,6 +326,24 @@
             aria-label="Mở trang Hoa Hồng Code 3D"
           >
             <svg class="ico ico-sm"><use href="#ico-rose" /></svg>
+          </a>
+          <a
+            href="sky-box-3d.html"
+            class="icon-circle-btn skybox-portal-btn"
+            id="sky-box-3d-top-link"
+            title="Mở trang Hộp Quà Bầu Trời Pháo Hoa 3D"
+            aria-label="Mở trang Hộp Quà Bầu Trời Pháo Hoa 3D"
+          >
+            <svg class="ico ico-sm"><use href="#ico-skybox" /></svg>
+          </a>
+          <a
+            href="portrait-code-3d.html"
+            class="icon-circle-btn portrait-portal-btn"
+            id="portrait-code-3d-top-link"
+            title="Mở trang Chân Dung Hạt Code 3D & Chúc Mừng Năm Mới 2027"
+            aria-label="Mở trang Chân Dung Hạt Code 3D"
+          >
+            <svg class="ico ico-sm"><use href="#ico-portrait-code" /></svg>
           </a>
           <button
             type="button"
@@ -843,6 +880,36 @@
             <span class="rose-portal-sub">Chạm để mở không gian 3D xoay 360° cực ảo!</span>
           </div>
           <span class="rose-portal-arrow" aria-hidden="true">
+            <svg class="ico ico-sm"><use href="#ico-arrow-right" /></svg>
+          </span>
+        </a>
+
+        <!-- Second Grand Finale Portal to 3D "Tonight The Sky Fits In A Box" Page -->
+        <a href="sky-box-3d.html" class="skybox-portal-card" id="sky-box-portal-card">
+          <div class="skybox-portal-orb" aria-hidden="true">
+            <svg class="ico ico-md"><use href="#ico-skybox" /></svg>
+          </div>
+          <div class="skybox-portal-copy">
+            <span class="skybox-portal-kicker">CINEMATIC 3D • RETRO CRT + BLOOM</span>
+            <strong class="skybox-portal-title">Tonight The Sky Fits In A Box</strong>
+            <span class="skybox-portal-sub">Hộp quà pháo hoa 3D phản chiếu mặt nước cực điện ảnh!</span>
+          </div>
+          <span class="skybox-portal-arrow" aria-hidden="true">
+            <svg class="ico ico-sm"><use href="#ico-arrow-right" /></svg>
+          </span>
+        </a>
+
+        <!-- Third Grand Finale Portal to 3D Code Particle Portrait + Cute New Year 2027 Text -->
+        <a href="portrait-code-3d.html" class="portrait-portal-card" id="portrait-portal-card">
+          <div class="portrait-portal-orb" aria-hidden="true">
+            <svg class="ico ico-md"><use href="#ico-portrait-code" /></svg>
+          </div>
+          <div class="portrait-portal-copy">
+            <span class="portrait-portal-kicker">CODE PORTRAIT 3D • HAPPY NEW YEAR 2027</span>
+            <strong class="portrait-portal-title">Chân Dung Hạt Code & Chúc Tết 3D Cute</strong>
+            <span class="portrait-portal-sub">Hàng nghìn ký tự code hội tụ thành chân dung phát sáng + tương tác chuột!</span>
+          </div>
+          <span class="portrait-portal-arrow" aria-hidden="true">
             <svg class="ico ico-sm"><use href="#ico-arrow-right" /></svg>
           </span>
         </a>
