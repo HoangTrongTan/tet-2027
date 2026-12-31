@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Đón Tết 2027 — Lên Kèo Cùng Bạn Thân</title>
 
+  <!-- Custom Portrait Favicon & Home Screen Icon -->
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png" />
+  <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+  <meta name="theme-color" content="#fff7f3" />
+
   <!-- Google Fonts: Rounded cute Vietnamese-friendly typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -163,6 +169,44 @@
     <symbol id="ico-sparkle" viewBox="0 0 24 24">
       <path d="M12 2.5C12.7 7.6 16.4 11.3 21.5 12C16.4 12.7 12.7 16.4 12 21.5C11.3 16.4 7.6 12.7 2.5 12C7.6 11.3 11.3 7.6 12 2.5Z" fill="currentColor" />
     </symbol>
+
+    <!-- Cute Kawaii Camera (Photo Album) -->
+    <symbol id="ico-camera" viewBox="0 0 24 24">
+      <path d="M4.5 9.2C4.5 7.8 5.6 6.8 7 6.8H8.4L9.7 5.1C10.1 4.6 10.6 4.4 11.2 4.4H12.8C13.4 4.4 13.9 4.6 14.3 5.1L15.6 6.8H17C18.4 6.8 19.5 7.8 19.5 9.2V16.8C19.5 18.2 18.4 19.3 17 19.3H7C5.6 19.3 4.5 18.2 4.5 16.8V9.2Z" fill="currentColor" opacity="0.18" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+      <circle cx="12" cy="13" r="3.4" fill="currentColor" opacity="0.22" stroke="currentColor" stroke-width="1.7" />
+      <circle cx="16.5" cy="9.6" r="0.9" fill="currentColor" />
+    </symbol>
+
+    <!-- Cute Heart -->
+    <symbol id="ico-heart" viewBox="0 0 24 24">
+      <path d="M12 20.2C12 20.2 4.2 15.3 4.2 9.6C4.2 6.8 6.4 4.8 9 4.8C10.5 4.8 11.6 5.5 12 6.5C12.4 5.5 13.5 4.8 15 4.8C17.6 4.8 19.8 6.8 19.8 9.6C19.8 15.3 12 20.2 12 20.2Z" fill="currentColor" />
+    </symbol>
+
+    <!-- Glowing 3D Code Rose Portal Icon -->
+    <symbol id="ico-rose" viewBox="0 0 24 24">
+      <path d="M12 13.2C14.8 13.2 16.9 11.1 16.9 8.4C16.9 6.2 15.1 4.4 12.8 4.4C11 4.4 9.6 5.7 9.6 7.3C9.6 8.6 10.6 9.5 11.9 9.5C12.9 9.5 13.6 8.8 13.6 7.9C13.6 7.2 13.1 6.7 12.4 6.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+      <path d="M12 13.2C9.2 13.2 7.1 11.1 7.1 8.4C7.1 6.3 8.4 4.8 10.2 4.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+      <path d="M12 13.2V20.5" stroke="#00ff66" stroke-width="1.9" stroke-linecap="round" />
+      <path d="M12 17.6C14.4 17.5 16.2 16.2 16.8 14.4C14.8 14.5 13.1 15.6 12 17.6Z" fill="#00ff66" />
+      <path d="M12 18.8C9.8 18.7 8.2 17.5 7.6 15.9C9.4 16 10.9 17 12 18.8Z" fill="#00ff66" opacity="0.88" />
+    </symbol>
+
+    <!-- Play / Pause / Download / Arrow Left -->
+    <symbol id="ico-play" viewBox="0 0 24 24">
+      <path d="M8 5.8L18.2 12L8 18.2V5.8Z" fill="currentColor" />
+    </symbol>
+    <symbol id="ico-pause" viewBox="0 0 24 24">
+      <rect x="6.5" y="5.5" width="4" height="13" rx="1.4" fill="currentColor" />
+      <rect x="13.5" y="5.5" width="4" height="13" rx="1.4" fill="currentColor" />
+    </symbol>
+    <symbol id="ico-download" viewBox="0 0 24 24">
+      <path d="M12 4.5V15.2M12 15.2L7.8 11M12 15.2L16.2 11" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M5 18.8H19" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+    </symbol>
+    <symbol id="ico-arrow-left" viewBox="0 0 24 24">
+      <path d="M19 12H5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+      <path d="M10.5 7L5 12L10.5 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+    </symbol>
   </svg>
 
   <!-- ======================================================================
@@ -200,15 +244,37 @@
        ====================================================================== -->
   <div class="app-viewport">
     <main class="app-shell" id="app-shell">
-      <!-- Top Bar (shared dynamic left badge, page counter, & atmosphere button) -->
+      <!-- Top Bar (custom portrait charm, dynamic badge, page counter, 3D Rose & snow buttons) -->
       <header class="top-bar">
-        <button type="button" class="top-pill top-pill-left" id="top-left-badge" aria-label="Thông tin trang">
-          <svg class="ico ico-sm" id="top-left-icon"><use href="#ico-blossom" /></svg>
-          <span id="top-left-text">01/01/2027</span>
-        </button>
+        <div class="top-left-group">
+          <button
+            type="button"
+            class="custom-avatar-charm"
+            id="custom-avatar-btn"
+            title="Icon chính chủ siêu đáng yêu — chạm thử nha!"
+            aria-label="Mở Góc Ảnh Xinh"
+          >
+            <img src="assets/custom-icon.png" alt="Icon siêu đáng yêu" id="custom-avatar-img" />
+            <span class="avatar-pulse-ring" aria-hidden="true"></span>
+          </button>
+
+          <button type="button" class="top-pill top-pill-left" id="top-left-badge" aria-label="Thông tin trang">
+            <svg class="ico ico-sm" id="top-left-icon"><use href="#ico-blossom" /></svg>
+            <span id="top-left-text">01/01/2027</span>
+          </button>
+        </div>
 
         <div class="top-right-group">
-          <span class="top-pill top-pill-page" id="page-counter">Trang 1/4</span>
+          <span class="top-pill top-pill-page" id="page-counter">Trang 1/5</span>
+          <a
+            href="rose-3d.html"
+            class="icon-circle-btn rose-portal-btn"
+            id="rose-3d-top-link"
+            title="Mở trang Hoa Hồng Code 3D phát sáng"
+            aria-label="Mở trang Hoa Hồng Code 3D"
+          >
+            <svg class="ico ico-sm"><use href="#ico-rose" /></svg>
+          </a>
           <button
             type="button"
             class="icon-circle-btn"
@@ -226,7 +292,13 @@
            ==================================================================== -->
       <section class="page-view active" id="page-1" data-page="1">
         <div class="page-hero">
-          <span class="soft-chip" id="piggy-pill-tag">Tết Dương Lịch Vui Hết Nấc</span>
+          <button type="button" class="hero-avatar-ribbon" id="hero-avatar-ribbon" aria-label="Ghé xem Góc Ảnh Xinh">
+            <img src="assets/custom-icon.png" alt="Icon chính chủ" class="hero-avatar-icon" />
+            <span class="hero-avatar-copy">
+              <strong id="piggy-pill-tag">Tết Dương Lịch Vui Hết Nấc</strong>
+              <small>Chạm icon ghé Góc Ảnh Xinh ♡</small>
+            </span>
+          </button>
           <h1 class="hero-title" id="piggy-title">Đập Heo Đất<br />Đón Quà 2027</h1>
           <p class="hero-subtitle" id="piggy-subtitle"></p>
         </div>
@@ -436,8 +508,8 @@
         <p class="swipe-tip">Mẹo nhỏ: Vuốt ảnh sang trái/phải hoặc bấm nút để chọn nhiều kèo nha!</p>
 
         <button type="button" class="btn-caramel btn-full" id="to-page-4-btn">
-          <svg class="ico ico-sm"><use href="#ico-ticket" /></svg>
-          <span id="to-page-4-text">Nhận Vé Hẹn Tết 2027</span>
+          <svg class="ico ico-sm"><use href="#ico-camera" /></svg>
+          <span id="to-page-4-text">Ghé Góc Ảnh Xinh</span>
         </button>
 
         <!-- Popover Drawer for Reviewing Picked Hangout Items -->
@@ -451,9 +523,123 @@
       </section>
 
       <!-- ====================================================================
-           PAGE 4: VÉ HẸN CHỐT KÈO (Card Style #3: Perforated Boarding Pass)
+           PAGE 4: GÓC ẢNH XINH (Scrapbook Collage + Spotlight Deck + Photobooth)
            ==================================================================== -->
       <section class="page-view" id="page-4" data-page="4">
+        <div class="page-hero compact gallery-hero">
+          <div class="gallery-mascot-wrap">
+            <img src="assets/custom-icon.png" alt="Icon Góc Ảnh Xinh" class="gallery-mascot-icon" id="gallery-mascot-icon" />
+            <span class="gallery-mascot-sparkle" aria-hidden="true">
+              <svg class="ico ico-xs"><use href="#ico-sparkle" /></svg>
+            </span>
+          </div>
+          <h1 class="hero-title" id="gallery-title">Góc Ảnh Siêu Đáng Yêu</h1>
+          <p class="hero-subtitle" id="gallery-subtitle"></p>
+        </div>
+
+        <!-- 3-Way Interactive Display Switcher -->
+        <div class="segmented-switch three-way gallery-mode-switch" id="gallery-mode-switch" role="tablist" aria-label="Chọn kiểu hiển thị ảnh">
+          <div class="segmented-thumb" id="gallery-switch-thumb"></div>
+          <button type="button" role="tab" class="segment-btn active" data-gallery-mode="scrapbook" aria-selected="true">Sổ Dán</button>
+          <button type="button" role="tab" class="segment-btn" data-gallery-mode="spotlight" aria-selected="false">Thẻ Xinh</button>
+          <button type="button" role="tab" class="segment-btn" data-gallery-mode="photobooth" aria-selected="false">Photobooth</button>
+        </div>
+
+        <!-- VIEW 1: Kawaii Scrapbook Collage (All 7 Photos) -->
+        <div class="gallery-view active" id="gallery-view-scrapbook">
+          <div class="scrapbook-grid" id="scrapbook-grid">
+            <!-- Rendered dynamically from config.js -->
+          </div>
+        </div>
+
+        <!-- VIEW 2: Interactive Spotlight Instant-Film Deck -->
+        <div class="gallery-view hidden" id="gallery-view-spotlight">
+          <div class="surface-card spotlight-card">
+            <div class="spotlight-top-meta">
+              <span class="spotlight-pill" id="spotlight-tag">Icon Chính Chủ</span>
+              <span class="spotlight-index" id="spotlight-index">01 / 07</span>
+            </div>
+
+            <div class="spotlight-frame" id="spotlight-frame">
+              <div class="spotlight-tape" aria-hidden="true">MEMORY 2027 ♡</div>
+              <img id="spotlight-img" src="" alt="Ảnh kỷ niệm xinh xắn" />
+              <button type="button" class="spotlight-heart-fab" id="spotlight-heart-btn" aria-label="Thả tim ảnh này">
+                <svg class="ico ico-sm"><use href="#ico-heart" /></svg>
+                <span id="spotlight-likes">99</span>
+              </button>
+            </div>
+
+            <div class="spotlight-caption-box">
+              <h2 class="spotlight-title" id="spotlight-title"></h2>
+              <p class="spotlight-desc" id="spotlight-desc"></p>
+            </div>
+
+            <div class="spotlight-nav-row">
+              <button type="button" class="btn-soft-neutral spotlight-nav-btn" id="spotlight-prev-btn" aria-label="Ảnh trước">
+                <svg class="ico ico-sm"><use href="#ico-arrow-left" /></svg>
+              </button>
+              <button type="button" class="btn-secondary spotlight-play-btn" id="spotlight-autoplay-btn">
+                <svg class="ico ico-sm" id="spotlight-autoplay-ico"><use href="#ico-play" /></svg>
+                <span id="spotlight-autoplay-text">Tự chạy ảnh</span>
+              </button>
+              <button type="button" class="btn-soft-neutral spotlight-nav-btn" id="spotlight-next-btn" aria-label="Ảnh tiếp theo">
+                <svg class="ico ico-sm"><use href="#ico-arrow-right" /></svg>
+              </button>
+            </div>
+
+            <div class="filmstrip-rail" id="filmstrip-rail" aria-label="Chọn nhanh ảnh">
+              <!-- 7 mini thumbnails rendered dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 3: Cute Korean 4-Cut Photobooth Studio -->
+        <div class="gallery-view hidden" id="gallery-view-photobooth">
+          <div class="surface-card photobooth-card">
+            <div class="photobooth-theme-bar" id="photobooth-theme-bar" aria-label="Chọn màu khung Photobooth">
+              <!-- Rendered dynamically from config.js -->
+            </div>
+
+            <div class="photobooth-strip-wrap">
+              <div class="photobooth-strip theme-pink-coquette" id="photobooth-strip">
+                <div class="strip-header-dots" aria-hidden="true">
+                  <span>✿</span><span>PHOTO BOOTH</span><span>✿</span>
+                </div>
+                <div class="strip-slots" id="photobooth-slots">
+                  <!-- 4 clickable photo slots rendered dynamically -->
+                </div>
+                <div class="strip-footer">
+                  <img src="assets/custom-icon.png" alt="" class="strip-mini-icon" />
+                  <span id="photobooth-stamp">SWEET MEMORY • 2027 ♡</span>
+                </div>
+              </div>
+            </div>
+
+            <p class="photobooth-hint">Mẹo nhỏ: Chạm từng ô ảnh trên dải phim để đổi sang ảnh khác nha!</p>
+
+            <div class="dual-actions">
+              <button type="button" class="btn-secondary" id="photobooth-shuffle-btn">
+                <svg class="ico ico-sm"><use href="#ico-shuffle" /></svg>
+                <span>Đổi 4 ảnh mới</span>
+              </button>
+              <button type="button" class="btn-primary" id="photobooth-download-btn">
+                <svg class="ico ico-sm"><use href="#ico-download" /></svg>
+                <span>Lưu ảnh 4 ô</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="btn-primary btn-full gallery-next-cta" id="to-page-5-btn">
+          <svg class="ico ico-sm"><use href="#ico-ticket" /></svg>
+          <span id="to-page-5-text">Nhận Vé Hẹn Tết 2027</span>
+        </button>
+      </section>
+
+      <!-- ====================================================================
+           PAGE 5: VÉ HẸN CHỐT KÈO (Card Style #3: Perforated Boarding Pass)
+           ==================================================================== -->
+      <section class="page-view" id="page-5" data-page="5">
         <div class="page-hero compact">
           <h1 class="hero-title" id="ticket-title">Vé Hẹn Đón Năm Mới 2027</h1>
           <p class="hero-subtitle" id="ticket-subtitle"></p>
@@ -503,9 +689,12 @@
             </div>
 
             <div class="ticket-info-grid">
-              <div class="ticket-field">
-                <span class="field-label">Đồng hành</span>
-                <strong class="field-value" id="ticket-companions">Tụi mình (2 đứa)</strong>
+              <div class="ticket-field ticket-vip-owner">
+                <img src="assets/custom-icon.png" alt="Chủ vé VIP" class="ticket-owner-icon" />
+                <div>
+                  <span class="field-label">Đồng hành</span>
+                  <strong class="field-value" id="ticket-companions">Tụi mình (2 đứa)</strong>
+                </div>
               </div>
               <div class="ticket-field">
                 <span class="field-label">Trang phục gợi ý</span>
@@ -557,11 +746,26 @@
             </button>
           </div>
         </article>
+
+        <!-- Special Grand Finale Portal to 3D Glowing Code Rose Page -->
+        <a href="rose-3d.html" class="rose-portal-card" id="rose-portal-card">
+          <div class="rose-portal-orb" aria-hidden="true">
+            <svg class="ico ico-md"><use href="#ico-rose" /></svg>
+          </div>
+          <div class="rose-portal-copy">
+            <span class="rose-portal-kicker">QUÀ BÍ MẬT 3D • THREE.JS</span>
+            <strong class="rose-portal-title">Hoa Hồng Phát Sáng Từ Dòng Code</strong>
+            <span class="rose-portal-sub">Chạm để mở không gian 3D xoay 360° cực ảo!</span>
+          </div>
+          <span class="rose-portal-arrow" aria-hidden="true">
+            <svg class="ico ico-sm"><use href="#ico-arrow-right" /></svg>
+          </span>
+        </a>
       </section>
     </main>
 
     <!-- ====================================================================
-         FLOATING BOTTOM NAVIGATION BAR
+         FLOATING BOTTOM NAVIGATION BAR (5 Tabs)
          ==================================================================== -->
     <nav class="bottom-nav" aria-label="Điều hướng các trang">
       <div class="nav-pill-bg" id="nav-active-pill" aria-hidden="true"></div>
@@ -578,10 +782,49 @@
         <span>Đi Ăn</span>
       </button>
       <button type="button" class="nav-item" data-target="4">
+        <svg class="ico ico-nav"><use href="#ico-camera" /></svg>
+        <span>Góc Xinh</span>
+      </button>
+      <button type="button" class="nav-item" data-target="5">
         <svg class="ico ico-nav"><use href="#ico-ticket" /></svg>
         <span>Vé Hẹn</span>
       </button>
     </nav>
+  </div>
+
+  <!-- Kawaii Polaroid Photo Lightbox Modal -->
+  <div class="photo-lightbox hidden" id="photo-lightbox" role="dialog" aria-modal="true" aria-label="Xem ảnh phóng to">
+    <div class="lightbox-backdrop" id="lightbox-backdrop"></div>
+    <div class="lightbox-dialog">
+      <button type="button" class="lightbox-close" id="lightbox-close-btn" aria-label="Đóng">✕</button>
+      <div class="lightbox-polaroid">
+        <div class="lightbox-tape" id="lightbox-tape">FAV • 01</div>
+        <div class="lightbox-img-box">
+          <img id="lightbox-img" src="" alt="" />
+        </div>
+        <div class="lightbox-meta">
+          <div class="lightbox-meta-top">
+            <h3 class="lightbox-title" id="lightbox-title"></h3>
+            <button type="button" class="lightbox-like-btn" id="lightbox-like-btn">
+              <svg class="ico ico-xs"><use href="#ico-heart" /></svg>
+              <span id="lightbox-like-count">99</span>
+            </button>
+          </div>
+          <p class="lightbox-caption" id="lightbox-caption"></p>
+        </div>
+      </div>
+      <div class="lightbox-controls">
+        <button type="button" class="lightbox-nav-btn" id="lightbox-prev-btn" aria-label="Ảnh trước">
+          <svg class="ico ico-sm"><use href="#ico-arrow-left" /></svg>
+          <span>Trước</span>
+        </button>
+        <span class="lightbox-counter" id="lightbox-counter">1 / 7</span>
+        <button type="button" class="lightbox-nav-btn" id="lightbox-next-btn" aria-label="Ảnh sau">
+          <span>Tiếp</span>
+          <svg class="ico ico-sm"><use href="#ico-arrow-right" /></svg>
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- Optional CDN Libraries (graceful fallback built into app.js if offline) -->

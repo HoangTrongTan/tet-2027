@@ -4,13 +4,15 @@ Trang web tương tác đón Tết 2027 thuần **HTML + CSS + JavaScript** vớ
 
 ## Tính năng nổi bật
 
+- **Icon chân dung custom siêu đáng yêu**: xuất hiện ở favicon tab trình duyệt, thanh đầu trang (chạm vào bung tim + ghé thẳng Album), thẻ chào đầu trang 1 và góc chủ vé VIP ở Trang 5.
 - **Hiệu ứng tuyết rơi đa lớp** & nút bông tuyết góc trên phải để đổi 3 khung cảnh nền: *Tuyết Kem Dâu*, *Đêm Đông Lung Linh*, *Tuyết & Hoa Đào*.
-- **Hiệu ứng chuyển trang bong bóng nước (Water-Bubble Curtain)**: khi chuyển giữa các trang 1–4, hàng chục bong bóng nước ánh xà cừ nổi lên, lắc nhẹ và nổ thành tia nước lấp lánh.
+- **Hiệu ứng chuyển trang bong bóng nước (Water-Bubble Curtain)**: khi chuyển giữa các trang 1–5, hàng chục bong bóng nước ánh xà cừ nổi lên, lắc nhẹ và nổ thành tia nước lấp lánh.
 - **Trang 1 — Đập Heo Đất Đón Quà & Lời Chúc Năm Mới**: chạm lắc 5 lần (có vết nứt dần + câu thoại vui nhộn), vỡ ra ngẫu nhiên các món quà (trà sữa, mỳ cay, gấu bông, bánh dâu matcha, nướng tokbokki, gắp thú bông...) kèm hộp **Lời Chúc Năm Mới 2027** có thể đổi lời chúc.
-- **3 Trang (Trang 2 – Trang 4) với 3 kiểu hiển thị card hoàn toàn khác nhau & nhiều nút tương tác chuyển đổi giao diện**:
-  1. **Trang 2 (Lì Xì)**: Kiểu **Lưới 2×2 phong bao lật 3D**, có thanh chuyển đổi giao diện giữa *Bao Quà Ăn Uống* (đỏ kem) ↔ *Đặc Quyền Bạn Thân* (xanh bạc hà) + nút *Xào lại bao* có hiệu ứng đảo vị trí.
-  2. **Trang 3 (Đi Ăn & Đi Chơi)**: Kiểu **Chồng ảnh Polaroid có băng keo washi** (hỗ trợ kéo/vuốt trái-phải hoặc bấm nút), có thanh chuyển đổi 3 tâm trạng *Ngọt Ngào* / *Ăn Sập Phố* / *Lượn Phố Tết* biến hóa màu sắc & danh sách thẻ, kèm khay xem/bỏ chọn các kèo đã chốt.
-  3. **Trang 4 (Vé Hẹn Chốt Kèo)**: Kiểu **Vé Boarding Pass có đường răng cưa xé vé & dấu mộc đỏ**, tự động đồng bộ quà & kèo đã chọn từ Trang 1–3, chuyển đổi giao diện ngày/đêm (*Chiều Chill 16:30* ↔ *Tối Lung Linh 19:30*), chọn *Dress-code*, mở *Lịch trình bí mật*, đóng dấu **ĐÃ CHỐT KÈO 2027** và sao chép tin nhắn gửi lại bạn thân.
+- **Trang 2 (Lì Xì)**: Kiểu **Lưới 2×2 phong bao lật 3D**, có thanh chuyển đổi giao diện giữa *Bao Quà Ăn Uống* (đỏ kem) ↔ *Đặc Quyền Bạn Thân* (xanh bạc hà) + nút *Xào lại bao* có hiệu ứng đảo vị trí.
+- **Trang 3 (Đi Ăn & Đi Chơi)**: Kiểu **Chồng ảnh Polaroid có băng keo washi** (hỗ trợ kéo/vuốt trái-phải hoặc bấm nút), có thanh chuyển đổi 3 tâm trạng *Ngọt Ngào* / *Ăn Sập Phố* / *Lượn Phố Tết* biến hóa màu sắc & danh sách thẻ, kèm khay xem/bỏ chọn các kèo đã chốt.
+- **Trang 4 (Góc Ảnh Xinh)**: Bộ sưu tập 7 ảnh kỷ niệm siêu dễ thương với 3 kiểu hiển thị: *Sổ Dán* (scrapbook băng keo caro/pastel, thả tim bung hiệu ứng, xem phóng to Lightbox), *Thẻ Xinh* (trình chiếu ảnh có thanh filmstrip 7 ảnh & tự chạy slideshow), và *Photobooth* (dải phim 4 ô kiểu Hàn Quốc với 4 màu khung & nút tải ảnh PNG).
+- **Trang 5 (Vé Hẹn Chốt Kèo)**: Kiểu **Vé Boarding Pass có đường răng cưa xé vé & dấu mộc đỏ**, tự động đồng bộ quà & kèo đã chọn từ Trang 1–3, chuyển đổi giao diện ngày/đêm, chọn *Dress-code*, mở *Lịch trình bí mật*, đóng dấu **ĐÃ CHỐT KÈO 2027**, sao chép tin nhắn, và thẻ mở **Quà Bí Mật 3D**.
+- **Trang Hoa Hồng Code 3D (`rose-3d.html`)**: Ứng dụng 1 file duy nhất dùng **Three.js (ES Module CDN)** + `UnrealBloomPass`, dựng bông hoa hồng 3D bằng phương trình tham số bọc hoàn toàn bởi các dòng source code phát sáng hồng neon (`#ff2a85`) và thân/lá xanh Matrix (`#00ff66`) trên nền đen tuyền `#000000`, kèm hiệu ứng tự gõ code nở hoa, xoay/zoom `OrbitControls`, tạm dừng/nở lại và đổi kiểu code *Shader* ↔ *Lãng mạn*.
 
 ## Cách thay ảnh hoặc thêm món quà / nội dung
 

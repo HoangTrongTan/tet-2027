@@ -23,6 +23,14 @@ window.TET_CONFIG = {
     senderName: "Mình",
     receiverName: "Cạ Cứng",
     companionsLabel: "Hội bạn thân 2 đứa",
+    customIconImage: "assets/custom-icon.png",
+    customIconAlt: "Icon siêu đáng yêu",
+    avatarGreetings: [
+      "Nhìn icon là thấy xinh xỉu rồi nè!",
+      "Chúc cô gái dễ thương năm 2027 luôn rạng rỡ nha!",
+      "Bấm thêm phát nữa để ghé Góc Ảnh Xinh nha!",
+      "10 điểm dễ thương không có nhưng luôn á!",
+    ],
   },
 
   // --------------------------------------------------------------------------
@@ -246,7 +254,7 @@ window.TET_CONFIG = {
     skipButtonText: "Xem kèo khác",
     pickButtonText: "Chốt kèo này",
     pickedButtonText: "Đã chốt kèo!",
-    nextPageButtonText: "Nhận Vé Hẹn Tết 2027",
+    nextPageButtonText: "Ghé Góc Ảnh Xinh",
 
     // 3 tâm trạng chuyển đổi giao diện Polaroid + danh sách ảnh/món
     moods: [
@@ -337,7 +345,140 @@ window.TET_CONFIG = {
   },
 
   // --------------------------------------------------------------------------
-  // 6. TRANG 4: VÉ HẸN CHỐT KÈO (Hiển thị kiểu Vé Boarding Pass Có Răng Cưa & Đóng Dấu)
+  // 6. TRANG 4: GÓC ẢNH XINH (Scrapbook + Thẻ Ảnh + Photobooth 4 Ô)
+  // --------------------------------------------------------------------------
+  galleryPage: {
+    badgeText: "Album Xinh ♡",
+    title: "Góc Ảnh Siêu Đáng Yêu",
+    subtitle:
+      "Bộ sưu tập ảnh xịn sò được dán gọn trong cuốn sổ kỷ niệm — đổi kiểu xem, thả tim hoặc ghép Photobooth 4 ô nha!",
+    nextPageButtonText: "Nhận Vé Hẹn Tết 2027",
+    photos: [
+      {
+        id: "pic-07",
+        image: "assets/gallery/photo-07-portrait.jpg",
+        title: "Góc Nghiêng 10 Điểm",
+        caption: "Chiếc kẹp nơ nhỏ xinh, ánh mắt long lanh nhìn phát là tan chảy luôn nè!",
+        tag: "Icon Chính Chủ",
+        dateLabel: "FAV • 01",
+        tapeStyle: "tape-pink",
+        tilt: -0.8,
+        featured: true,
+        likes: 99,
+      },
+      {
+        id: "pic-01",
+        image: "assets/gallery/photo-01-sea-walk.jpg",
+        title: "Nắng Biển & Mũ Beret",
+        caption: "Dạo con đường ven biển xanh ngắt, outfit kẻ caro xếp tầng siêu cuốn!",
+        tag: "Biển Xanh",
+        dateLabel: "SEA • 02",
+        tapeStyle: "tape-gingham",
+        tilt: -2.1,
+        likes: 52,
+      },
+      {
+        id: "pic-02",
+        image: "assets/gallery/photo-02-dreamy-double.jpg",
+        title: "Khung Hình Mơ Màng",
+        caption: "Double-exposure thơ thẩn giữa nền trời xanh và nắng hè rực rỡ.",
+        tag: "Dreamy",
+        dateLabel: "SKY • 03",
+        tapeStyle: "tape-sky",
+        tilt: 1.9,
+        likes: 64,
+      },
+      {
+        id: "pic-03",
+        image: "assets/gallery/photo-03-sea-trio.jpg",
+        title: "Nhân Ba Độ Đáng Yêu",
+        caption: "Ba dáng pose cực lầy cực dễ thương trên cung đường biển đầy gió!",
+        tag: "Cute x3",
+        dateLabel: "TRIO • 04",
+        tapeStyle: "tape-gingham",
+        tilt: 1.6,
+        likes: 73,
+      },
+      {
+        id: "pic-05",
+        image: "assets/gallery/photo-05-ootd-collage.jpg",
+        title: "Daily Outfit ♡",
+        caption: "Trang nhật ký OOTD mùa hè siêu chỉn chu từ mũ beret tới đôi loafers!",
+        tag: "OOTD Xịn",
+        dateLabel: "STYLE • 05",
+        tapeStyle: "tape-pink",
+        tilt: -1.7,
+        likes: 88,
+      },
+      {
+        id: "pic-04",
+        image: "assets/gallery/photo-04-blue-trio.jpg",
+        title: "Vibe Vàng Chanh x3",
+        caption: "Phối màu xanh coban + vàng bơ + túi len xanh lá nhìn tươi rói cả khung hình!",
+        tag: "Tươi Rói",
+        dateLabel: "SNAP • 06",
+        tapeStyle: "tape-butter",
+        tilt: -1.8,
+        likes: 67,
+      },
+      {
+        id: "pic-06",
+        image: "assets/gallery/photo-06-blue-bench.jpg",
+        title: "Nàng Thơ Phòng Xanh",
+        caption: "Ngồi chill nhẹ bên vòm xanh, áo bèo kem phối váy vàng nhẹ nhàng hết nấc.",
+        tag: "Nàng Thơ",
+        dateLabel: "CHILL • 07",
+        tapeStyle: "tape-mint",
+        tilt: 2.0,
+        likes: 58,
+      },
+    ],
+    photoboothThemes: [
+      {
+        id: "pink-coquette",
+        label: "Hồng Kem",
+        bg: "#ffe5ee",
+        border: "#f6b2ca",
+        ink: "#b3194c",
+        sub: "#c95b7d",
+        pattern: "dots",
+        stamp: "SWEET MEMORY • 2027 ♡",
+      },
+      {
+        id: "blue-gingham",
+        label: "Caro Xanh",
+        bg: "#e6f2ff",
+        border: "#9ac3f0",
+        ink: "#21508a",
+        sub: "#4a78b0",
+        pattern: "gingham",
+        stamp: "SUMMER VIBES • 2027 ✿",
+      },
+      {
+        id: "butter-lemon",
+        label: "Vàng Bơ",
+        bg: "#fff7d6",
+        border: "#efd070",
+        ink: "#8a5a05",
+        sub: "#b07f22",
+        pattern: "dots",
+        stamp: "SUNNY MOOD • 2027 ★",
+      },
+      {
+        id: "lavender-star",
+        label: "Tím Mơ",
+        bg: "#efeaff",
+        border: "#beb0f5",
+        ink: "#4b3896",
+        sub: "#7462ba",
+        pattern: "stars",
+        stamp: "STARRY DIARY • 2027 ✦",
+      },
+    ],
+  },
+
+  // --------------------------------------------------------------------------
+  // 7. TRANG 5: VÉ HẸN CHỐT KÈO (Hiển thị kiểu Vé Boarding Pass Có Răng Cưa & Đóng Dấu)
   // --------------------------------------------------------------------------
   ticketPage: {
     badgeText: "VÉ BẠN THÂN VIP",

@@ -43,12 +43,24 @@
     moodCardIndexes: {}, // { moodId: activeIndex }
     pickedMenuItems: new Map(), // id -> { id, title, tag }
 
-    // Page 4: Boarding Pass Ticket
+    // Page 4: Cute Photo Gallery (Scrapbook / Spotlight / Photobooth)
+    galleryMode: "scrapbook",
+    photoLikes: {}, // { photoId: { count, liked } }
+    spotlightIndex: 0,
+    spotlightTimer: null,
+    lightboxIndex: -1,
+    boothThemeIndex: 0,
+    boothSlots: [0, 1, 3, 5],
+    avatarGreetIndex: 0,
+
+    // Page 5: Boarding Pass Ticket
     timeSlotIndex: 0,
     dressIndex: 0,
     itineraryOpen: false,
     ticketStamped: false,
   };
+
+  const TOTAL_PAGES = 5;
 
   // ==========================================================================
   // HELPERS
@@ -554,7 +566,7 @@
     const leftText = $("#top-left-text");
     const counter = $("#page-counter");
 
-    counter.textContent = `Trang ${state.currentPage}/4`;
+    counter.textContent = `Trang ${state.currentPage}/${TOTAL_PAGES}`;
     leftBadge.classList.remove("is-clickable", "font-text");
 
     if (state.currentPage === 1) {
@@ -567,6 +579,10 @@
       leftIconUse.setAttribute("href", "#ico-boba");
       leftText.textContent = `Đã chọn: ${state.pickedMenuItems.size} kèo`;
       leftBadge.classList.add("is-clickable", "font-text");
+    } else if (state.currentPage === 4) {
+      leftIconUse.setAttribute("href", "#ico-camera");
+      leftText.textContent = CONFIG.galleryPage ? CONFIG.galleryPage.badgeText : "Album Xinh ♡";
+      leftBadge.classList.add("font-text");
     } else {
       leftIconUse.setAttribute("href", "#ico-ticket");
       leftText.textContent = CONFIG.ticketPage.badgeText;
@@ -605,7 +621,10 @@
         updateTopBar();
         updateBottomNav(pageNum);
 
-        if (pageNum === 4) {
+        if (pageNum !== 4) {
+          stopSpotlightAutoplay();
+        }
+        if (pageNum === 5) {
           syncTicketLoot();
         }
         window.scrollTo({ top: 0, behavior: "instant" });
@@ -1209,7 +1228,522 @@
   }
 
   // ==========================================================================
-  // 7. PAGE 4: PERFORATED VIP BOARDING PASS TICKET
+  // 6B. CUSTOM AVATAR ICON CHARM & PAGE 4: GÓC ẢNH XINH (7 CUTE PHOTOS)
+  // ==========================================================================
+  function spawnFloatingHearts(originEl, count = 6) {
+    if (!originEl) return;
+    const rect = originEl.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const symbols = ["♡", "♥", "✦", "✿"];
+    const colors = ["#ff4785", "#ff7aa2", "#ff9e7d", "#f5b82e"];
+
+    for (let i = 0; i < count; i++) {
+      const span = document.createElement("span");
+      span.className = "floating-heart-burst";
+      span.textContent = symbols[i % symbols.length];
+      span.style.left = `${cx + (Math.random() - 0.5) * 20}px`;
+      span.style.top = `${cy + (Math.random() - 0.5) * 10}px`;
+      span.style.color = colors[i % colors.length];
+      span.style.setProperty("--hx", `${(Math.random() - 0.5) * 76}px`);
+      span.style.setProperty("--hr", `${(Math.random() - 0.5) * 34}deg`);
+      document.body.appendChild(span);
+      setTimeout(() => span.remove(), 980);
+    }
+  }
+
+  function initCustomAvatarCharm() {
+    const greetings = CONFIG.meta.avatarGreetings || ["Xinh xỉu luôn nè!"];
+
+    const triggerCharm = (el, jumpToAlbum = false) => {
+      CuteAudio.flip();
+      spawnFloatingHearts(el, 7);
+      const msg = greetings[state.avatarGreetIndex % greetings.length];
+      state.avatarGreetIndex += 1;
+      showToast(msg);
+      if (jumpToAlbum && state.currentPage !== 4) {
+        setTimeout(() => navigateToPage(4), 220);
+      }
+    };
+
+    const topAvatar = $("#custom-avatar-btn");
+    if (topAvatar) {
+      topAvatar.addEventListener("click", () => {
+        if (state.currentPage === 4) {
+          triggerCharm(topAvatar, false);
+          fireConfetti({ particleCount: 32, spread: 58, origin: { x: 0.2, y: 0.14 } });
+        } else {
+          triggerCharm(topAvatar, true);
+        }
+      });
+    }
+
+    const heroRibbon = $("#hero-avatar-ribbon");
+    if (heroRibbon) {
+      heroRibbon.addEventListener("click", () => triggerCharm(heroRibbon, true));
+    }
+
+    const mascot = $("#gallery-mascot-icon");
+    if (mascot) {
+      mascot.addEventListener("click", () => {
+        triggerCharm(mascot, false);
+        fireConfetti({ particleCount: 40, spread: 64, origin: { y: 0.26 } });
+      });
+    }
+  }
+
+  function getGalleryPhotos() {
+    return (CONFIG.galleryPage && CONFIG.galleryPage.photos) || [];
+  }
+
+  function getLikeEntry(photo) {
+    if (!state.photoLikes[photo.id]) {
+      state.photoLikes[photo.id] = { count: photo.likes || 50, liked: false };
+    }
+    return state.photoLikes[photo.id];
+  }
+
+  function togglePhotoLike(photo, triggerEl) {
+    const entry = getLikeEntry(photo);
+    entry.liked = !entry.liked;
+    entry.count += entry.liked ? 1 : -1;
+
+    CuteAudio.tap(entry.liked ? 3 : 1);
+    if (entry.liked) {
+      spawnFloatingHearts(triggerEl, 7);
+      showToast(`Đã thả tim "${photo.title}" ♡`);
+    }
+    syncAllLikeDisplays();
+  }
+
+  function syncAllLikeDisplays() {
+    const photos = getGalleryPhotos();
+    photos.forEach((photo) => {
+      const entry = getLikeEntry(photo);
+      const btn = document.querySelector(`.scrap-heart-btn[data-photo-id="${photo.id}"]`);
+      if (btn) {
+        btn.classList.toggle("liked", entry.liked);
+        const span = btn.querySelector("span");
+        if (span) span.textContent = String(entry.count);
+      }
+    });
+
+    const spotPhoto = photos[state.spotlightIndex];
+    if (spotPhoto) {
+      const entry = getLikeEntry(spotPhoto);
+      const sBtn = $("#spotlight-heart-btn");
+      if (sBtn) sBtn.classList.toggle("liked", entry.liked);
+      const sCount = $("#spotlight-likes");
+      if (sCount) sCount.textContent = String(entry.count);
+    }
+
+    if (state.lightboxIndex >= 0 && photos[state.lightboxIndex]) {
+      const entry = getLikeEntry(photos[state.lightboxIndex]);
+      const lBtn = $("#lightbox-like-btn");
+      if (lBtn) lBtn.classList.toggle("liked", entry.liked);
+      const lCount = $("#lightbox-like-count");
+      if (lCount) lCount.textContent = String(entry.count);
+    }
+  }
+
+  function renderScrapbookGrid() {
+    const grid = $("#scrapbook-grid");
+    if (!grid) return;
+    const photos = getGalleryPhotos();
+    grid.innerHTML = "";
+
+    photos.forEach((photo, idx) => {
+      const entry = getLikeEntry(photo);
+      const card = document.createElement("article");
+      card.className = `scrapbook-card ${photo.featured ? "is-featured" : ""}`.trim();
+      card.style.setProperty("--tilt", `${photo.tilt || 0}deg`);
+      card.innerHTML = `
+        <span class="scrap-tape ${photo.tapeStyle || "tape-pink"}">${photo.dateLabel || `0${idx + 1}`}</span>
+        <div class="scrap-photo-box">
+          <img src="" alt="" loading="lazy" />
+          <span class="scrap-tag-chip">${photo.tag}</span>
+          <button type="button" class="scrap-heart-btn ${entry.liked ? "liked" : ""}" data-photo-id="${photo.id}" aria-label="Thả tim ảnh ${photo.title}">
+            <svg class="ico ico-xs"><use href="#ico-heart" /></svg>
+            <span>${entry.count}</span>
+          </button>
+        </div>
+        <div class="scrap-caption-row">
+          <h3 class="scrap-title">${photo.title}</h3>
+          <p class="scrap-desc">${photo.caption}</p>
+        </div>
+      `;
+
+      setSafeImage(card.querySelector("img"), photo.image, photo.title);
+
+      const heartBtn = card.querySelector(".scrap-heart-btn");
+      heartBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        togglePhotoLike(photo, heartBtn);
+      });
+
+      card.addEventListener("click", () => openLightbox(idx));
+      grid.appendChild(card);
+    });
+  }
+
+  function renderSpotlight(animate = false) {
+    const photos = getGalleryPhotos();
+    if (!photos.length) return;
+    const idx = ((state.spotlightIndex % photos.length) + photos.length) % photos.length;
+    state.spotlightIndex = idx;
+    const photo = photos[idx];
+    const entry = getLikeEntry(photo);
+
+    $("#spotlight-tag").textContent = photo.tag;
+    $("#spotlight-index").textContent = `${String(idx + 1).padStart(2, "0")} / ${String(photos.length).padStart(2, "0")}`;
+    $("#spotlight-title").textContent = photo.title;
+    $("#spotlight-desc").textContent = photo.caption;
+    $("#spotlight-likes").textContent = String(entry.count);
+    $("#spotlight-heart-btn").classList.toggle("liked", entry.liked);
+
+    const imgEl = $("#spotlight-img");
+    setSafeImage(imgEl, photo.image, photo.title);
+    if (animate && window.gsap) {
+      window.gsap.fromTo(
+        imgEl,
+        { opacity: 0.35, scale: 1.05 },
+        { opacity: 1, scale: 1, duration: 0.36, ease: "power2.out" }
+      );
+    }
+
+    $$("#filmstrip-rail .filmstrip-thumb").forEach((btn, i) => {
+      btn.classList.toggle("active", i === idx);
+    });
+  }
+
+  function stopSpotlightAutoplay() {
+    if (state.spotlightTimer) {
+      clearInterval(state.spotlightTimer);
+      state.spotlightTimer = null;
+    }
+    const ico = $("#spotlight-autoplay-ico use");
+    const txt = $("#spotlight-autoplay-text");
+    if (ico) ico.setAttribute("href", "#ico-play");
+    if (txt) txt.textContent = "Tự chạy ảnh";
+  }
+
+  function toggleSpotlightAutoplay() {
+    if (state.spotlightTimer) {
+      stopSpotlightAutoplay();
+      return;
+    }
+    const ico = $("#spotlight-autoplay-ico use");
+    const txt = $("#spotlight-autoplay-text");
+    if (ico) ico.setAttribute("href", "#ico-pause");
+    if (txt) txt.textContent = "Tạm dừng";
+    state.spotlightTimer = setInterval(() => {
+      state.spotlightIndex += 1;
+      renderSpotlight(true);
+    }, 2600);
+    showToast("Đang chiếu slideshow ảnh xinh nè!");
+  }
+
+  function renderPhotobooth() {
+    const cfg = CONFIG.galleryPage;
+    if (!cfg) return;
+    const photos = getGalleryPhotos();
+    const theme = cfg.photoboothThemes[state.boothThemeIndex] || cfg.photoboothThemes[0];
+
+    const strip = $("#photobooth-strip");
+    strip.className = `photobooth-strip theme-${theme.id}`;
+    $("#photobooth-stamp").textContent = theme.stamp;
+
+    $$("#photobooth-theme-bar .booth-theme-chip").forEach((btn, idx) => {
+      btn.classList.toggle("active", idx === state.boothThemeIndex);
+    });
+
+    const slotsEl = $("#photobooth-slots");
+    slotsEl.innerHTML = "";
+    state.boothSlots.forEach((photoIdx, slotIdx) => {
+      const photo = photos[photoIdx % photos.length];
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "strip-slot-btn";
+      btn.setAttribute("aria-label", `Đổi ảnh ô số ${slotIdx + 1}`);
+      btn.innerHTML = `
+        <img src="" alt="" />
+        <span class="strip-slot-badge">Đổi ảnh</span>
+      `;
+      setSafeImage(btn.querySelector("img"), photo.image, photo.title);
+      btn.addEventListener("click", () => {
+        state.boothSlots[slotIdx] = (state.boothSlots[slotIdx] + 1) % photos.length;
+        CuteAudio.flip();
+        renderPhotobooth();
+      });
+      slotsEl.appendChild(btn);
+    });
+  }
+
+  function downloadPhotoboothStrip() {
+    const cfg = CONFIG.galleryPage;
+    const photos = getGalleryPhotos();
+    const theme = cfg.photoboothThemes[state.boothThemeIndex] || cfg.photoboothThemes[0];
+
+    const loadImg = (src) =>
+      new Promise((resolve, reject) => {
+        const im = new Image();
+        im.onload = () => resolve(im);
+        im.onerror = reject;
+        im.src = src;
+      });
+
+    const slotSrcs = state.boothSlots.map((idx) => photos[idx % photos.length].image);
+    Promise.all([...slotSrcs.map(loadImg), loadImg(CONFIG.meta.customIconImage || "assets/custom-icon.png")])
+      .then((loaded) => {
+        const slotImgs = loaded.slice(0, 4);
+        const iconImg = loaded[4];
+
+        const W = 640;
+        const pad = 34;
+        const slotW = W - pad * 2;
+        const slotH = 448;
+        const gap = 22;
+        const headerH = 74;
+        const footerH = 98;
+        const H = headerH + slotH * 4 + gap * 3 + footerH;
+
+        const canvas = document.createElement("canvas");
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext("2d");
+
+        // Theme background
+        ctx.fillStyle = theme.bg;
+        ctx.fillRect(0, 0, W, H);
+
+        if (theme.pattern === "gingham") {
+          ctx.fillStyle = "rgba(114, 168, 232, 0.16)";
+          for (let x = 0; x < W; x += 36) ctx.fillRect(x, 0, 18, H);
+          for (let y = 0; y < H; y += 36) ctx.fillRect(0, y, W, 18);
+        } else {
+          ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+          for (let x = 18; x < W; x += 32) {
+            for (let y = 18; y < H; y += 32) {
+              ctx.beginPath();
+              ctx.arc(x, y, 3, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
+        // Outer border
+        ctx.strokeStyle = theme.border;
+        ctx.lineWidth = 10;
+        ctx.strokeRect(5, 5, W - 10, H - 10);
+
+        // Header text
+        ctx.fillStyle = theme.ink;
+        ctx.font = '700 22px "JetBrains Mono", monospace';
+        ctx.textAlign = "center";
+        ctx.fillText("✿   PHOTO BOOTH • 2027   ✿", W / 2, 46);
+
+        // 4 photo slots (cover crop biased slightly upper for faces)
+        slotImgs.forEach((im, i) => {
+          const y = headerH + i * (slotH + gap);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(pad - 6, y - 6, slotW + 12, slotH + 12);
+
+          const targetRatio = slotW / slotH;
+          const imgRatio = im.width / im.height;
+          let sx = 0, sy = 0, sw = im.width, sh = im.height;
+          if (imgRatio > targetRatio) {
+            sw = im.height * targetRatio;
+            sx = (im.width - sw) / 2;
+          } else {
+            sh = im.width / targetRatio;
+            sy = (im.height - sh) * 0.22;
+          }
+          ctx.drawImage(im, sx, sy, sw, sh, pad, y, slotW, slotH);
+        });
+
+        // Footer with custom portrait icon + stamp
+        const footY = H - footerH / 2;
+        const iconSize = 46;
+        ctx.drawImage(iconImg, W / 2 - 196, footY - iconSize / 2, iconSize, iconSize);
+        ctx.fillStyle = theme.ink;
+        ctx.font = '700 21px "JetBrains Mono", monospace';
+        ctx.textAlign = "left";
+        ctx.fillText(theme.stamp, W / 2 - 138, footY + 7);
+
+        try {
+          const url = canvas.toDataURL("image/png");
+          const link = document.createElement("a");
+          link.download = `photobooth-2027-${theme.id}.png`;
+          link.href = url;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          CuteAudio.celebrate();
+          fireConfetti({ particleCount: 45, spread: 64, origin: { y: 0.65 } });
+          showToast("Đã lưu dải ảnh Photobooth 4 ô siêu xinh!");
+        } catch (_) {
+          showToast("Mở qua link web (HTTP/GitHub Pages) để tải ảnh PNG nha!");
+        }
+      })
+      .catch(() => {
+        showToast("Không thể xuất ảnh ngay lúc này, cậu chụp màn hình dải ảnh nhé!");
+      });
+  }
+
+  function openLightbox(idx) {
+    const photos = getGalleryPhotos();
+    if (!photos.length) return;
+    state.lightboxIndex = ((idx % photos.length) + photos.length) % photos.length;
+    const photo = photos[state.lightboxIndex];
+    const entry = getLikeEntry(photo);
+
+    $("#lightbox-tape").textContent = photo.dateLabel || `0${state.lightboxIndex + 1}`;
+    setSafeImage($("#lightbox-img"), photo.image, photo.title);
+    $("#lightbox-title").textContent = photo.title;
+    $("#lightbox-caption").textContent = photo.caption;
+    $("#lightbox-like-count").textContent = String(entry.count);
+    $("#lightbox-like-btn").classList.toggle("liked", entry.liked);
+    $("#lightbox-counter").textContent = `${state.lightboxIndex + 1} / ${photos.length}`;
+
+    $("#photo-lightbox").classList.remove("hidden");
+    CuteAudio.flip();
+  }
+
+  function closeLightbox() {
+    state.lightboxIndex = -1;
+    $("#photo-lightbox").classList.add("hidden");
+  }
+
+  function switchGalleryMode(modeId, modeIdx) {
+    state.galleryMode = modeId;
+    if (modeId !== "spotlight") stopSpotlightAutoplay();
+
+    const switchEl = $("#gallery-mode-switch");
+    const thumb = $("#gallery-switch-thumb");
+    const themeMap = { scrapbook: "", spotlight: "theme-sky", photobooth: "theme-booth" };
+    switchEl.className = `segmented-switch three-way gallery-mode-switch ${themeMap[modeId] || ""}`.trim();
+    thumb.style.transform = `translateX(${modeIdx * 100}%)`;
+
+    $$("#gallery-mode-switch .segment-btn").forEach((btn, idx) => {
+      btn.classList.toggle("active", idx === modeIdx);
+      btn.setAttribute("aria-selected", String(idx === modeIdx));
+    });
+
+    $("#gallery-view-scrapbook").classList.toggle("hidden", modeId !== "scrapbook");
+    $("#gallery-view-spotlight").classList.toggle("hidden", modeId !== "spotlight");
+    $("#gallery-view-photobooth").classList.toggle("hidden", modeId !== "photobooth");
+  }
+
+  function initGalleryPage() {
+    const cfg = CONFIG.galleryPage;
+    if (!cfg) return;
+
+    $("#gallery-title").textContent = cfg.title;
+    $("#gallery-subtitle").textContent = cfg.subtitle;
+    $("#to-page-5-text").textContent = cfg.nextPageButtonText;
+
+    // Initialize like states
+    cfg.photos.forEach((p) => {
+      state.photoLikes[p.id] = { count: p.likes || 50, liked: false };
+    });
+
+    // Mode switcher tabs
+    $$("#gallery-mode-switch .segment-btn").forEach((btn, idx) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.galleryMode;
+        if (state.galleryMode === mode) return;
+        CuteAudio.flip();
+        switchGalleryMode(mode, idx);
+      });
+    });
+
+    // Render View 1: Scrapbook Collage
+    renderScrapbookGrid();
+
+    // Render View 2: Spotlight + 7-thumbnail Filmstrip
+    const rail = $("#filmstrip-rail");
+    rail.innerHTML = "";
+    cfg.photos.forEach((photo, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `filmstrip-thumb ${idx === 0 ? "active" : ""}`;
+      btn.setAttribute("aria-label", `Xem ảnh ${photo.title}`);
+      btn.innerHTML = `<img src="" alt="" />`;
+      setSafeImage(btn.querySelector("img"), photo.image, photo.title);
+      btn.addEventListener("click", () => {
+        state.spotlightIndex = idx;
+        renderSpotlight(true);
+      });
+      rail.appendChild(btn);
+    });
+
+    $("#spotlight-prev-btn").addEventListener("click", () => {
+      state.spotlightIndex -= 1;
+      renderSpotlight(true);
+    });
+    $("#spotlight-next-btn").addEventListener("click", () => {
+      state.spotlightIndex += 1;
+      renderSpotlight(true);
+    });
+    $("#spotlight-autoplay-btn").addEventListener("click", toggleSpotlightAutoplay);
+    $("#spotlight-frame").addEventListener("click", (e) => {
+      if (e.target.closest("button")) return;
+      openLightbox(state.spotlightIndex);
+    });
+    $("#spotlight-heart-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const photo = cfg.photos[state.spotlightIndex];
+      if (photo) togglePhotoLike(photo, $("#spotlight-heart-btn"));
+    });
+    renderSpotlight(false);
+
+    // Render View 3: Korean 4-Cut Photobooth Studio
+    const themeBar = $("#photobooth-theme-bar");
+    themeBar.innerHTML = "";
+    cfg.photoboothThemes.forEach((theme, idx) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = `booth-theme-chip ${idx === 0 ? "active" : ""}`;
+      chip.innerHTML = `<span class="booth-swatch" style="background:${theme.bg};border-color:${theme.border}"></span><span>${theme.label}</span>`;
+      chip.addEventListener("click", () => {
+        state.boothThemeIndex = idx;
+        CuteAudio.flip();
+        renderPhotobooth();
+      });
+      themeBar.appendChild(chip);
+    });
+
+    $("#photobooth-shuffle-btn").addEventListener("click", () => {
+      const allIdxs = cfg.photos.map((_, i) => i);
+      state.boothSlots = shuffleArray(allIdxs).slice(0, 4);
+      CuteAudio.flip();
+      renderPhotobooth();
+      showToast("Đã đổi combo 4 ảnh Photobooth mới toanh!");
+    });
+    $("#photobooth-download-btn").addEventListener("click", downloadPhotoboothStrip);
+    renderPhotobooth();
+
+    // Lightbox events
+    $("#lightbox-close-btn").addEventListener("click", closeLightbox);
+    $("#lightbox-backdrop").addEventListener("click", closeLightbox);
+    $("#lightbox-prev-btn").addEventListener("click", () => openLightbox(state.lightboxIndex - 1));
+    $("#lightbox-next-btn").addEventListener("click", () => openLightbox(state.lightboxIndex + 1));
+    $("#lightbox-like-btn").addEventListener("click", () => {
+      const photo = cfg.photos[state.lightboxIndex];
+      if (photo) togglePhotoLike(photo, $("#lightbox-like-btn"));
+    });
+    document.addEventListener("keydown", (e) => {
+      if (state.lightboxIndex < 0) return;
+      if (e.key === "Escape") closeLightbox();
+      if (e.key === "ArrowLeft") openLightbox(state.lightboxIndex - 1);
+      if (e.key === "ArrowRight") openLightbox(state.lightboxIndex + 1);
+    });
+
+    $("#to-page-5-btn").addEventListener("click", () => navigateToPage(5));
+  }
+
+  // ==========================================================================
+  // 7. PAGE 5: PERFORATED VIP BOARDING PASS TICKET
   // ==========================================================================
   function syncTicketLoot() {
     const container = $("#ticket-loot-tags");
@@ -1412,9 +1946,11 @@
   document.addEventListener("DOMContentLoaded", () => {
     SnowEngine.init();
     initGlobalNavigation();
+    initCustomAvatarCharm();
     initPiggyPage();
     initLixiPage();
     initMenuPage();
+    initGalleryPage();
     initTicketPage();
   });
 })();
