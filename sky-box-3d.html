@@ -46,6 +46,9 @@
       cursor: grab;
       touch-action: none;
     }
+    #canvas-root.is-hover-interactive {
+      cursor: pointer;
+    }
     #canvas-root.is-dragging {
       cursor: grabbing;
     }
@@ -53,6 +56,34 @@
       display: block;
       width: 100%;
       height: 100%;
+    }
+
+    /* Unobtrusive Interactive Action Toast (fades cleanly after clicking box/lid/water) */
+    .interact-toast {
+      position: fixed;
+      bottom: max(98px, calc(env(safe-area-inset-bottom) + 92px));
+      left: 50%;
+      transform: translateX(-50%) translateY(8px);
+      z-index: 22;
+      pointer-events: none;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(11, 10, 28, 0.82);
+      border: 1px solid rgba(255, 216, 107, 0.45);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #fff3cf;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.65), 0 0 18px rgba(255, 216, 107, 0.24);
+      opacity: 0;
+      transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .interact-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
 
     /* Subtle Poetic Title Watermark */
@@ -609,6 +640,7 @@
 </head>
 <body>
   <div id="canvas-root" aria-label="Hoạt ảnh 3D Tonight The Sky Fits In A Box"></div>
+  <div class="interact-toast" id="interact-toast" aria-live="polite"></div>
 
   <div class="poetic-caption" id="poetic-caption" aria-hidden="true">
     <span class="line-main">tonight the sky fits in a box</span>
@@ -696,7 +728,14 @@
     </div>
 
     <div class="control-bar" role="toolbar" aria-label="Điều khiển hoạt ảnh bầu trời trong hộp quà 3D">
-      <button type="button" class="ctrl-btn primary" id="btn-replay" aria-label="Phát lại từ đầu">
+      <button type="button" class="ctrl-btn primary" id="btn-launch-bonus" aria-label="Bắn thêm pháo hoa từ hộp quà" title="Chạm trực tiếp vào hộp quà hoặc bấm nút này để bắn thêm pháo hoa 3D!">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
+        </svg>
+        <span>Bắn pháo</span>
+      </button>
+
+      <button type="button" class="ctrl-btn" id="btn-replay" aria-label="Phát lại từ đầu">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
           <path d="M3 3v5h5" />
@@ -723,7 +762,7 @@
       </button>
     </div>
 
-    <p class="hint-line">DRAG FOR PARALLAX • SPACE TO PAUSE • 100% PROCEDURAL THREE.JS</p>
+    <p class="hint-line">CLICK BOX/LID/WATER TO INTERACT • DRAG 360° • SCROLL ZOOM • DBL-CLICK RESET</p>
   </footer>
 
   <div class="webgl-fallback" id="webgl-fallback">
@@ -1109,7 +1148,22 @@
       uFinaleGlow: sharedUniforms.uFinaleGlow,
       uLidSplashAge: { value: -1.0 },
       uLidPos: { value: new THREE.Vector2(LID_LAND_X, LID_LAND_Z) },
+      // 4 live interactive expanding water ripples: vec4(worldX, worldZ, startRealTime, strength)
+      uUserRipples: {
+        value: [
+          new THREE.Vector4(0, 0, -99, 0),
+          new THREE.Vector4(0, 0, -99, 0),
+          new THREE.Vector4(0, 0, -99, 0),
+          new THREE.Vector4(0, 0, -99, 0),
+        ],
+      },
     };
+
+    let nextRippleSlot = 0;
+    function spawnWaterRipple(x, z, strength = 1.0) {
+      waterUniforms.uUserRipples.value[nextRippleSlot].set(x, z, realElapsed, strength);
+      nextRippleSlot = (nextRippleSlot + 1) % 4;
+    }
 
     const waterGeo = new THREE.PlaneGeometry(140, 140, 1, 1);
     waterGeo.rotateX(-Math.PI / 2);
@@ -1135,6 +1189,7 @@
         uniform float uFinaleGlow;
         uniform float uLidSplashAge;
         uniform vec2 uLidPos;
+        uniform vec4 uUserRipples[4];
         varying vec4 vReflClip;
         varying vec3 vWorldPos;
 
@@ -1169,7 +1224,19 @@
             float dLid = length(vWorldPos.xz - uLidPos);
             float front = 1.05 + uLidSplashAge * 2.45;
             float ringEnv = exp(-pow((dLid - front) * 2.2, 2.0)) * (1.0 - smoothstep(0.0, 3.4, uLidSplashAge));
-            splashRing = sin((dLid - front) * 14.0) * ringEnv;
+            splashRing += sin((dLid - front) * 14.0) * ringEnv;
+          }
+
+          // Live interactive expanding water ripples triggered by clicking box, lid, or water
+          for (int k = 0; k < 4; k++) {
+            vec4 rp = uUserRipples[k];
+            float rAge = uRealTime - rp.z;
+            if (rAge > 0.0 && rAge < 3.6 && rp.w > 0.01) {
+              float dR = length(vWorldPos.xz - rp.xy);
+              float front = 0.45 + rAge * 3.15;
+              float env = exp(-pow((dR - front) * 1.9, 2.0)) * (1.0 - smoothstep(0.0, 3.6, rAge));
+              splashRing += sin((dR - front) * 13.0) * env * rp.w;
+            }
           }
 
           vec2 rippleOffset = vec2(
@@ -2895,27 +2962,313 @@
     scene.add(dahliaHalo);
 
     // =========================================================================
-    // 8. CHOREOGRAPHY CONTROLLER (EXACT 16.0s LOOPING TIMELINE)
+    // 7B. INTERACTIVE BONUS 3D FIREWORKS POOL (CLICK GIFT BOX / LID TO LAUNCH!)
+    // =========================================================================
+    const BONUS_SLOTS = 8;
+    const BONUS_PTS_PER_BURST = 360;
+    const BONUS_ROCKET_PTS = 42;
+    const TOTAL_BONUS_BURST_PTS = BONUS_SLOTS * BONUS_PTS_PER_BURST;
+    const TOTAL_BONUS_ROCKET_PTS = BONUS_SLOTS * BONUS_ROCKET_PTS;
+
+    const bonusBurstCenters = new Float32Array(TOTAL_BONUS_BURST_PTS * 3);
+    const bonusBurstOffsets = new Float32Array(TOTAL_BONUS_BURST_PTS * 3);
+    const bonusBurstColors = new Float32Array(TOTAL_BONUS_BURST_PTS * 3);
+    const bonusBurstSizes = new Float32Array(TOTAL_BONUS_BURST_PTS);
+    const bonusBurstTimings = new Float32Array(TOTAL_BONUS_BURST_PTS * 3); // [burstRealT, fadeStart, fadeEnd]
+    const bonusBurstMeta = new Float32Array(TOTAL_BONUS_BURST_PTS * 3);    // [droop, twPhase, rFrac]
+    bonusBurstTimings.fill(-999);
+
+    const bonusBurstGeo = new THREE.BufferGeometry();
+    bonusBurstGeo.setAttribute("position", new THREE.BufferAttribute(bonusBurstCenters, 3));
+    bonusBurstGeo.setAttribute("aOffset", new THREE.BufferAttribute(bonusBurstOffsets, 3));
+    bonusBurstGeo.setAttribute("aColor", new THREE.BufferAttribute(bonusBurstColors, 3));
+    bonusBurstGeo.setAttribute("aSize", new THREE.BufferAttribute(bonusBurstSizes, 1));
+    bonusBurstGeo.setAttribute("aTiming", new THREE.BufferAttribute(bonusBurstTimings, 3));
+    bonusBurstGeo.setAttribute("aMeta", new THREE.BufferAttribute(bonusBurstMeta, 3));
+
+    // Reuse exact same crisp bloom + breathing shader driven by uRealTime (works even when timeline is paused!)
+    const bonusBurstMat = fwMat.clone();
+    bonusBurstMat.uniforms = {
+      uTime: sharedUniforms.uRealTime,
+      uPixelRatio: sharedUniforms.uPixelRatio,
+      uPointScale: sharedUniforms.uPointScale,
+    };
+    const bonusBurstPoints = new THREE.Points(bonusBurstGeo, bonusBurstMat);
+    bonusBurstPoints.frustumCulled = false;
+    scene.add(bonusBurstPoints);
+
+    const bonusRocketStart = new Float32Array(TOTAL_BONUS_ROCKET_PTS * 3);
+    const bonusRocketCtrl = new Float32Array(TOTAL_BONUS_ROCKET_PTS * 3);
+    const bonusRocketEnd = new Float32Array(TOTAL_BONUS_ROCKET_PTS * 3);
+    const bonusRocketTiming = new Float32Array(TOTAL_BONUS_ROCKET_PTS * 3);
+    const bonusRocketJitter = new Float32Array(TOTAL_BONUS_ROCKET_PTS * 3);
+    const bonusRocketSize = new Float32Array(TOTAL_BONUS_ROCKET_PTS);
+    bonusRocketTiming.fill(-999);
+
+    const bonusRocketGeo = new THREE.BufferGeometry();
+    bonusRocketGeo.setAttribute("position", new THREE.BufferAttribute(bonusRocketStart, 3));
+    bonusRocketGeo.setAttribute("aCtrl", new THREE.BufferAttribute(bonusRocketCtrl, 3));
+    bonusRocketGeo.setAttribute("aEnd", new THREE.BufferAttribute(bonusRocketEnd, 3));
+    bonusRocketGeo.setAttribute("aTiming", new THREE.BufferAttribute(bonusRocketTiming, 3));
+    bonusRocketGeo.setAttribute("aJitter", new THREE.BufferAttribute(bonusRocketJitter, 3));
+    bonusRocketGeo.setAttribute("aSize", new THREE.BufferAttribute(bonusRocketSize, 1));
+
+    const bonusRocketMat = rocketMat.clone();
+    bonusRocketMat.uniforms = {
+      uTime: sharedUniforms.uRealTime,
+      uPixelRatio: sharedUniforms.uPixelRatio,
+      uPointScale: sharedUniforms.uPointScale,
+    };
+    const bonusRocketPoints = new THREE.Points(bonusRocketGeo, bonusRocketMat);
+    bonusRocketPoints.frustumCulled = false;
+    scene.add(bonusRocketPoints);
+
+    const BONUS_STYLES = [
+      { id: "heart", label: "💖 Pháo hoa Trái Tim 3D!" },
+      { id: "cyanRing", label: "🪐 Vòng Sao Thổ Cyan!" },
+      { id: "sakura", label: "🌸 Cúc Hồng Sakura!" },
+      { id: "goldWillow", label: "✨ Liễu Rủ Vàng Rực!" },
+      { id: "violetStar", label: "🔮 Sao Tím Ngân Hà!" },
+      { id: "emeraldRing", label: "💚 Vòng Ngọc Lục Bảo!" },
+      { id: "champagne", label: "🥂 Pháo Bông Vàng Sâm-Panh!" },
+    ];
+
+    let nextBonusSlot = 0;
+    let bonusLaunchCount = 0;
+
+    function launchInteractiveFirework({ originX = 0, originY = 1.65, originZ = 0, targetPos = null, isLidMini = false } = {}) {
+      const slot = nextBonusSlot;
+      nextBonusSlot = (nextBonusSlot + 1) % BONUS_SLOTS;
+
+      const style = isLidMini
+        ? { id: "lidSparks", label: "🎀 Nơ vàng tung sóng!" }
+        : BONUS_STYLES[bonusLaunchCount % BONUS_STYLES.length];
+      if (!isLidMini) bonusLaunchCount++;
+
+      // Pick a gorgeous 3D sky destination well-framed above the box
+      const angle = (bonusLaunchCount * 2.39996) + (Math.random() - 0.5) * 0.45;
+      const spreadR = isLidMini ? 0.35 : (1.2 + Math.random() * 2.9);
+      const dest = targetPos
+        ? targetPos.clone()
+        : new THREE.Vector3(
+            originX + Math.cos(angle) * spreadR,
+            isLidMini ? 1.55 + Math.random() * 0.65 : 5.4 + Math.random() * 3.1,
+            originZ + Math.sin(angle) * (isLidMini ? 0.35 : 2.15)
+          );
+
+      const flightDur = isLidMini ? 0.24 : 0.58 + Math.random() * 0.16;
+      const launchT = realElapsed;
+      const burstT = launchT + flightDur;
+      const fadeStart = burstT + (isLidMini ? 0.9 : 2.8);
+      const fadeEnd = fadeStart + (isLidMini ? 0.9 : 1.75);
+
+      // Write curved rocket comet trail into slot
+      const ctrlX = lerp(originX, dest.x, 0.5) + (Math.random() - 0.5) * 0.7;
+      const ctrlY = lerp(originY, dest.y, 0.64) + (isLidMini ? 0.3 : 1.1);
+      const ctrlZ = lerp(originZ, dest.z, 0.5) + (Math.random() - 0.5) * 0.7;
+      const rBase = slot * BONUS_ROCKET_PTS;
+
+      for (let j = 0; j < BONUS_ROCKET_PTS; j++) {
+        const idx = rBase + j;
+        const isHead = j < 2;
+        const tailFrac = isHead ? 0.0 : (j - 1) / (BONUS_ROCKET_PTS - 2);
+        bonusRocketStart[idx * 3] = originX;
+        bonusRocketStart[idx * 3 + 1] = originY;
+        bonusRocketStart[idx * 3 + 2] = originZ;
+
+        bonusRocketCtrl[idx * 3] = ctrlX;
+        bonusRocketCtrl[idx * 3 + 1] = ctrlY;
+        bonusRocketCtrl[idx * 3 + 2] = ctrlZ;
+
+        bonusRocketEnd[idx * 3] = dest.x;
+        bonusRocketEnd[idx * 3 + 1] = dest.y;
+        bonusRocketEnd[idx * 3 + 2] = dest.z;
+
+        bonusRocketTiming[idx * 3] = launchT;
+        bonusRocketTiming[idx * 3 + 1] = flightDur;
+        bonusRocketTiming[idx * 3 + 2] = tailFrac;
+
+        const sp = isHead ? 0.01 : 0.04 + tailFrac * 0.13;
+        bonusRocketJitter[idx * 3] = (Math.random() - 0.5) * sp;
+        bonusRocketJitter[idx * 3 + 1] = (Math.random() - 0.5) * sp;
+        bonusRocketJitter[idx * 3 + 2] = (Math.random() - 0.5) * sp;
+        bonusRocketSize[idx] = isHead ? 4.4 : 1.5 + (1 - tailFrac) * 2.4;
+      }
+
+      // Write sculptural 3D firework burst into slot
+      const bBase = slot * BONUS_PTS_PER_BURST;
+      const R = isLidMini ? 0.92 : 1.48 + Math.random() * 0.36;
+      const yawToCam = Math.atan2(camera.position.x - dest.x, camera.position.z - dest.z);
+      const tmp = new THREE.Vector3();
+      const cA = new THREE.Color();
+      const cB = new THREE.Color();
+
+      for (let i = 0; i < BONUS_PTS_PER_BURST; i++) {
+        const idx = bBase + i;
+        let droop = 0.07;
+        let rFrac = 0.8;
+        let sz = 2.6 + Math.random() * 2.2;
+
+        if (style.id === "heart") {
+          // Sculpted 3D glowing heart facing viewer!
+          const layer = i < 250 ? 1.0 : 0.55 + Math.random() * 0.42;
+          const th = (i / 250) * Math.PI * 2 + (Math.random() - 0.5) * 0.06;
+          const hx = 16 * Math.pow(Math.sin(th), 3);
+          const hy = 13 * Math.cos(th) - 5 * Math.cos(2 * th) - 2 * Math.cos(3 * th) - Math.cos(4 * th);
+          const sc = (R / 15.5) * layer;
+          tmp.set(hx * sc, hy * sc, (Math.random() - 0.5) * 0.32 * layer);
+          tmp.applyAxisAngle(new THREE.Vector3(0, 1, 0), yawToCam);
+          cA.set("#ff3b9a");
+          cB.set("#ffd875");
+          cA.lerp(cB, layer < 0.95 ? 0.55 : Math.random() * 0.35);
+          rFrac = layer;
+          droop = 0.05;
+        } else if (style.id === "cyanRing" || style.id === "emeraldRing") {
+          const isRing = i < 220;
+          if (isRing) {
+            const a = (i / 220) * Math.PI * 2;
+            const rr = R * (0.9 + (Math.random() - 0.5) * 0.16);
+            tmp.set(Math.cos(a) * rr, (Math.random() - 0.5) * 0.1, Math.sin(a) * rr);
+            tmp.copy(applyTilt(tmp, 0.58, yawToCam * 0.5, -0.42));
+            cA.set(style.id === "cyanRing" ? "#26f3ff" : "#18ff86");
+            cB.set(style.id === "cyanRing" ? "#a6fdff" : "#8cffc8");
+            cA.lerp(cB, Math.random() * 0.65);
+            rFrac = 1.0;
+          } else {
+            const dir = fibDir(i - 220, BONUS_PTS_PER_BURST - 220);
+            const f = Math.pow(Math.random(), 0.55);
+            tmp.copy(dir).multiplyScalar(R * 0.5 * f);
+            cA.set(style.id === "cyanRing" ? "#ffe384" : "#ff4ea8");
+            cB.set("#fff7e2");
+            cA.lerp(cB, (1 - f) * 0.65);
+            rFrac = f;
+          }
+          droop = 0.04;
+        } else if (style.id === "goldWillow") {
+          const arm = i % 30;
+          const step = Math.floor(i / 30) + 1;
+          const frac = step / 12;
+          const a = arm * GOLDEN_ANGLE;
+          const elev = 0.12 + (1 - (arm + 0.5) / 30) * 0.85;
+          const hz = Math.sqrt(Math.max(0.05, 1 - elev * elev * 0.7));
+          tmp.set(
+            Math.cos(a) * hz * R * frac,
+            elev * R * frac * 0.9 - Math.pow(frac, 2.2) * R * 0.95,
+            Math.sin(a) * hz * R * frac
+          );
+          cA.set("#ff9b26").lerp(new THREE.Color("#fff1bd"), frac);
+          droop = 0.34 * frac * frac;
+          rFrac = frac;
+        } else if (style.id === "lidSparks") {
+          const dir = fibDir(i, BONUS_PTS_PER_BURST);
+          const f = 0.25 + Math.random() * 0.85;
+          tmp.set(dir.x * R * f, Math.abs(dir.y) * R * 0.95 * f, dir.z * R * f);
+          cA.set("#ffd86b").lerp(new THREE.Color("#fff8dc"), Math.random() * 0.6);
+          sz = 1.9 + Math.random() * 2.0;
+          droop = 0.28 * f;
+          rFrac = f;
+        } else {
+          // Lush spherical chrysanthemum / starburst (sakura / violetStar / champagne)
+          const rays = 36;
+          const rayIdx = i % rays;
+          const frac = (Math.floor(i / rays) + 1) / 10;
+          const dir = fibDir(rayIdx, rays);
+          tmp.copy(dir).multiplyScalar(R * Math.pow(frac, 0.9));
+          if (style.id === "sakura") {
+            cA.set("#ff3b9a").lerp(new THREE.Color("#ffd6ec"), frac > 0.78 ? 0.7 : Math.random() * 0.35);
+          } else if (style.id === "violetStar") {
+            cA.set("#8b3dff").lerp(new THREE.Color("#b4f0ff"), frac * 0.65);
+          } else {
+            cA.set("#ffd466").lerp(new THREE.Color("#ffffff"), frac * 0.65);
+          }
+          droop = 0.11 * frac;
+          rFrac = frac;
+        }
+
+        bonusBurstCenters[idx * 3] = dest.x;
+        bonusBurstCenters[idx * 3 + 1] = dest.y;
+        bonusBurstCenters[idx * 3 + 2] = dest.z;
+        bonusBurstOffsets[idx * 3] = tmp.x;
+        bonusBurstOffsets[idx * 3 + 1] = tmp.y;
+        bonusBurstOffsets[idx * 3 + 2] = tmp.z;
+        bonusBurstColors[idx * 3] = cA.r;
+        bonusBurstColors[idx * 3 + 1] = cA.g;
+        bonusBurstColors[idx * 3 + 2] = cA.b;
+        bonusBurstSizes[idx] = sz;
+        bonusBurstTimings[idx * 3] = burstT;
+        bonusBurstTimings[idx * 3 + 1] = fadeStart;
+        bonusBurstTimings[idx * 3 + 2] = fadeEnd;
+        bonusBurstMeta[idx * 3] = droop;
+        bonusBurstMeta[idx * 3 + 1] = Math.random() * Math.PI * 2;
+        bonusBurstMeta[idx * 3 + 2] = rFrac;
+      }
+
+      bonusRocketGeo.attributes.position.needsUpdate = true;
+      bonusRocketGeo.attributes.aCtrl.needsUpdate = true;
+      bonusRocketGeo.attributes.aEnd.needsUpdate = true;
+      bonusRocketGeo.attributes.aTiming.needsUpdate = true;
+      bonusRocketGeo.attributes.aJitter.needsUpdate = true;
+      bonusRocketGeo.attributes.aSize.needsUpdate = true;
+
+      bonusBurstGeo.attributes.position.needsUpdate = true;
+      bonusBurstGeo.attributes.aOffset.needsUpdate = true;
+      bonusBurstGeo.attributes.aColor.needsUpdate = true;
+      bonusBurstGeo.attributes.aSize.needsUpdate = true;
+      bonusBurstGeo.attributes.aTiming.needsUpdate = true;
+      bonusBurstGeo.attributes.aMeta.needsUpdate = true;
+
+      return style.label;
+    }
+
+    // =========================================================================
+    // 8. CHOREOGRAPHY CONTROLLER + INTERACTIVE GIFT BOX PHYSICS
     // =========================================================================
     let timelineT = 0.0;
     let realElapsed = 0.0;
     let isPaused = false;
     let isScrubbing = false;
 
-    // Interactive subtle mouse-hover + pointer-drag parallax
+    // Interactive spring physics for gift box & resting lid
+    const boxFx = {
+      hoverBase: false,
+      hoverLid: false,
+      hoverGlow: 0,
+      clickFlash: 0,
+      squash: 0,       // spring displacement for squash-and-stretch recoil
+      squashVel: 0,
+      wobble: 0,
+      wobbleVel: 0,
+      lidHop: 0,       // buoyant splash hop when clicking fallen lid
+      lidHopVel: 0,
+      lidSpin: 0,
+      lidSpinVel: 0,
+      leanX: 0,
+      leanZ: 0,
+    };
+
+    // Full 360° free orbit drag + zoom + subtle mouse hover parallax
     const parallax = {
       dragging: false,
+      downX: 0,
+      downY: 0,
       lastX: 0,
       lastY: 0,
+      moveDist: 0,
       targetAz: 0,
       targetEl: 0,
       currentAz: 0,
       currentEl: 0,
       hoverAz: 0,
       hoverEl: 0,
+      targetZoom: 1.0,
+      currentZoom: 1.0,
     };
 
     const lookTarget = new THREE.Vector3(0, 3.1, 0);
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    const waterPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const waterHit = new THREE.Vector3();
 
     function computeCameraRadius() {
       const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
@@ -2924,7 +3277,46 @@
       const baseR = 22.8;
       const neededHalfWidth = 5.95;
       const minRForWidth = neededHalfWidth / (Math.tan(fovRad * 0.5) * Math.max(aspect, 0.36));
-      return Math.max(baseR, Math.min(34.0, minRForWidth));
+      return Math.max(baseR, Math.min(34.0, minRForWidth)) * parallax.currentZoom;
+    }
+
+    function stepInteractiveBoxPhysics(dt) {
+      // Smooth hover aura glow
+      const wantHover = boxFx.hoverBase || boxFx.hoverLid ? 1.0 : 0.0;
+      boxFx.hoverGlow += (wantHover - boxFx.hoverGlow) * Math.min(1, dt * 8.5);
+      boxFx.clickFlash *= Math.exp(-3.4 * dt);
+
+      // Elastic squash-and-stretch spring for box launch recoil
+      const kSq = 145.0;
+      const dSq = 11.5;
+      boxFx.squashVel += (-kSq * boxFx.squash - dSq * boxFx.squashVel) * dt;
+      boxFx.squash += boxFx.squashVel * dt;
+
+      // Joyful tilt wobble spring for box
+      boxFx.wobbleVel += (-92.0 * boxFx.wobble - 8.5 * boxFx.wobbleVel) * dt;
+      boxFx.wobble += boxFx.wobbleVel * dt;
+
+      // Buoyant splash hop & spin wiggle for resting lid
+      boxFx.lidHopVel += (-110.0 * boxFx.lidHop - 9.2 * boxFx.lidHopVel) * dt;
+      boxFx.lidHop += boxFx.lidHopVel * dt;
+      boxFx.lidSpinVel += (-65.0 * boxFx.lidSpin - 7.0 * boxFx.lidSpinVel) * dt;
+      boxFx.lidSpin += boxFx.lidSpinVel * dt;
+
+      // Subtle playful lean toward cursor when hovering the box
+      const wantLeanX = boxFx.hoverBase ? clamp01(Math.abs(parallax.hoverEl) * 4) * Math.sign(parallax.hoverEl) * 0.045 : 0;
+      const wantLeanZ = boxFx.hoverBase ? -parallax.hoverAz * 0.65 : 0;
+      boxFx.leanX += (wantLeanX - boxFx.leanX) * Math.min(1, dt * 7);
+      boxFx.leanZ += (wantLeanZ - boxFx.leanZ) * Math.min(1, dt * 7);
+
+      // Apply squash-and-stretch & wobble cleanly around bottom pivot (y = 0 stays anchored on water!)
+      const sy = Math.max(0.78, Math.min(1.22, 1.0 + boxFx.squash));
+      const sxz = 1.0 / Math.sqrt(sy);
+      boxBaseGroup.scale.set(sxz, sy, sxz);
+      boxBaseGroup.rotation.set(
+        boxFx.leanX + boxFx.wobble * 0.35,
+        0,
+        boxFx.leanZ + boxFx.wobble
+      );
     }
 
     function updateLidTransform(t) {
@@ -2943,15 +3335,16 @@
       }
 
       if (u <= 0.0001) {
+        const closedBounceY = (boxBaseGroup.scale.y - 1.0) * BOX_H;
         boxLidGroup.position.set(
           Math.sin(t * 48.0) * 0.012 * preTremor,
-          LID_CLOSED_Y + 0.045 * preTremor,
+          LID_CLOSED_Y + 0.045 * preTremor + closedBounceY + Math.max(0, boxFx.lidHop * 0.35),
           Math.cos(t * 43.0) * 0.01 * preTremor
         );
         boxLidGroup.rotation.set(
-          Math.sin(t * 36.0) * 0.014 * preTremor,
-          0,
-          Math.cos(t * 40.0) * 0.018 * preTremor
+          Math.sin(t * 36.0) * 0.014 * preTremor + boxBaseGroup.rotation.x,
+          boxFx.lidSpin * 0.35,
+          Math.cos(t * 40.0) * 0.018 * preTremor + boxBaseGroup.rotation.z
         );
         return;
       }
@@ -2966,12 +3359,19 @@
       // Graceful mid-flight banking tilt leveling completely flat as it lands on y = 0
       const tiltZ = 0.27 * Math.sin(Math.PI * smoothstep(0.06, 0.94, u));
       const tiltX = -0.08 * Math.sin(Math.PI * smoothstep(0.1, 0.9, u));
-      // Subtle gentle bob on the rippling water while resting
+      // Subtle gentle bob on the rippling water while resting + interactive splash hop!
       const waterBob =
         u >= 0.999 ? Math.sin(realElapsed * 1.9) * 0.012 : 0.0;
+      const interactiveHop = u >= 0.98 ? Math.max(-0.04, boxFx.lidHop * 0.52) : 0.0;
+      const lidSy = u >= 0.98 ? 1.0 + boxFx.lidHop * 0.22 : 1.0;
 
-      boxLidGroup.position.set(x, y + waterBob, z);
-      boxLidGroup.rotation.set(tiltX, 0, tiltZ);
+      boxLidGroup.position.set(x, Math.max(0, y + waterBob + interactiveHop), z);
+      boxLidGroup.rotation.set(
+        tiltX + (u >= 0.98 ? boxFx.lidHop * 0.22 : 0),
+        u >= 0.98 ? boxFx.lidSpin : 0,
+        tiltZ + (u >= 0.98 ? boxFx.lidSpin * 0.25 : 0)
+      );
+      boxLidGroup.scale.set(1 / Math.sqrt(Math.max(0.85, lidSy)), Math.max(0.85, lidSy), 1 / Math.sqrt(Math.max(0.85, lidSy)));
     }
 
     function updateSceneForTime(t) {
@@ -2994,7 +3394,12 @@
       const finaleGlow =
         smoothstep(DAHLIA_START, 11.4, t) * (1.0 - smoothstep(13.6, DAHLIA_END, t));
 
-      const boxGlow = lerp(anticipationGlow * 0.42, 1.0, openFactor) + burstPulse + finaleGlow * 0.28;
+      const boxGlow =
+        lerp(anticipationGlow * 0.42, 1.0, openFactor) +
+        burstPulse +
+        finaleGlow * 0.28 +
+        boxFx.hoverGlow * 0.22 +
+        boxFx.clickFlash * 0.85;
 
       sharedUniforms.uOpenFactor.value = openFactor;
       sharedUniforms.uBoxGlow.value = boxGlow;
@@ -3002,36 +3407,34 @@
 
       // Seam glow leaks softly while closed, fades into open glow once lid clears
       const seamVisible = (1.0 - smoothstep(1.65, 2.15, t)) + smoothstep(15.2, 15.85, t);
-      seamGlowMat.uniforms.uIntensity.value = seamVisible * (0.28 + 0.48 * smoothstep(0.2, 1.48, t));
+      seamGlowMat.uniforms.uIntensity.value =
+        seamVisible * (0.28 + 0.48 * smoothstep(0.2, 1.48, t) + boxFx.hoverGlow * 0.35 + boxFx.clickFlash * 0.5);
 
-      corePlaneMat.uniforms.uIntensity.value = openFactor * (0.82 + burstPulse * 0.42 + finaleGlow * 0.22);
-      innerBeam.mat.uniforms.uIntensity.value = openFactor * (0.76 + burstPulse * 0.55 + finaleGlow * 0.26);
-      outerBeam.mat.uniforms.uIntensity.value = openFactor * (0.68 + burstPulse * 0.45 + finaleGlow * 0.32);
+      corePlaneMat.uniforms.uIntensity.value = openFactor * (0.82 + burstPulse * 0.42 + finaleGlow * 0.22 + boxFx.clickFlash * 0.55);
+      innerBeam.mat.uniforms.uIntensity.value = openFactor * (0.76 + burstPulse * 0.55 + finaleGlow * 0.26 + boxFx.clickFlash * 0.65);
+      outerBeam.mat.uniforms.uIntensity.value = openFactor * (0.68 + burstPulse * 0.45 + finaleGlow * 0.32 + boxFx.clickFlash * 0.55);
 
       // Subtle warm golden aura behind the Golden Spiral Dahlia heart
       const dahliaIgnition =
         smoothstep(10.35, 10.62, t) * (1.0 - smoothstep(10.85, 14.5, t));
       dahliaHaloMat.uniforms.uIntensity.value = dahliaIgnition * 0.22 + finaleGlow * 0.14;
 
-      // Subtle dynamic bloom boost during opening burst & Grand Golden Dahlia (never blows out!)
-      bloomPass.strength = 0.54 + burstPulse * 0.10 + finaleGlow * 0.12;
+      // Subtle dynamic bloom boost during opening burst, Grand Golden Dahlia & interactive box launch
+      bloomPass.strength = 0.54 + burstPulse * 0.10 + finaleGlow * 0.12 + boxFx.clickFlash * 0.14;
 
-      // 3. Phase 4 — Exact 3D Orbit Camera Turn (t = 6.3s to 12.0s)
+      // 3. Phase 4 — Exact 3D Orbit Camera Turn (t = 6.3s to 12.0s) + Full 360° Free Orbit Drag & Zoom
       const go = smoothstep(6.3, 8.9, t) - smoothstep(9.4, 12.0, t);
       const swayEnv = smoothstep(0.0, 0.35, t) * (1.0 - smoothstep(15.65, 16.0, t));
       const baseAzimuth = Math.PI * go + 0.12 * Math.sin((Math.PI * 2 * t) / 6.0) * swayEnv;
 
-      // Smooth damped pointer parallax
-      if (!parallax.dragging) {
-        parallax.targetAz *= 0.94;
-        parallax.targetEl *= 0.94;
-      }
-      parallax.currentAz += (parallax.targetAz + parallax.hoverAz - parallax.currentAz) * 0.08;
-      parallax.currentEl += (parallax.targetEl + parallax.hoverEl - parallax.currentEl) * 0.08;
+      // Smooth inertial free-orbit tracking (holds your dragged angle & zoom cleanly!)
+      parallax.currentAz += (parallax.targetAz + parallax.hoverAz - parallax.currentAz) * 0.09;
+      parallax.currentEl += (parallax.targetEl + parallax.hoverEl - parallax.currentEl) * 0.09;
+      parallax.currentZoom += (parallax.targetZoom - parallax.currentZoom) * 0.1;
 
       const azimuth = baseAzimuth + parallax.currentAz;
       const radius = computeCameraRadius();
-      const camY = clampElevation(3.85 + parallax.currentEl * 3.0 + 0.28 * go);
+      const camY = clampElevation(3.85 + parallax.currentEl * 4.5 + 0.28 * go);
 
       // Keep waterline comfortably ~33% from bottom so water reflection has generous space above bottom controls
       const targetY = lerp(2.72, 3.22, smoothstep(1.3, 3.8, t) * (1.0 - smoothstep(14.6, 15.9, t)));
@@ -3063,12 +3466,13 @@
     }
 
     function clampElevation(y) {
-      return Math.max(1.85, Math.min(8.6, y));
+      return Math.max(1.55, Math.min(10.6, y));
     }
 
     // =========================================================================
-    // 9. UI CONTROLS, TIMELINE SCRUBBER & POINTER PARALLAX
+    // 9. UI CONTROLS, TIMELINE SCRUBBER, RAYCAST BOX INTERACTION & 360° ORBIT
     // =========================================================================
+    const btnLaunchBonus = document.getElementById("btn-launch-bonus");
     const btnReplay = document.getElementById("btn-replay");
     const btnPause = document.getElementById("btn-toggle-pause");
     const icoPause = document.getElementById("ico-pause-state");
@@ -3081,7 +3485,68 @@
     const statusLabel = document.getElementById("status-label");
     const statusDot = document.getElementById("status-dot");
     const poeticCaption = document.getElementById("poetic-caption");
+    const interactToast = document.getElementById("interact-toast");
     const phaseTickBtns = Array.from(document.querySelectorAll("#phase-ticks button"));
+
+    let toastTimer = null;
+    function showToast(msg) {
+      if (!interactToast) return;
+      interactToast.textContent = msg;
+      interactToast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        interactToast.classList.remove("show");
+      }, 1750);
+    }
+
+    function triggerBoxInteraction() {
+      // Elastic recoil bounce + golden interior flash + water ripple ring around box base
+      boxFx.squash = -0.15;
+      boxFx.squashVel = 2.6;
+      boxFx.wobbleVel = (Math.random() < 0.5 ? -1 : 1) * 1.45;
+      boxFx.clickFlash = 1.0;
+      spawnWaterRipple(0, 0, 1.05);
+
+      const isClosed = timelineT < OPEN || timelineT > 14.68;
+      if (isClosed) {
+        // Clicking closed box pops the lid open immediately!
+        timelineT = OPEN + 0.02;
+        isPaused = false;
+        syncPauseUI();
+        syncHud(timelineT);
+        showToast("✨ Mở hộp quà bầu trời!");
+      } else {
+        // Clicking open box launches a bonus 3D sculptural firework straight into the sky!
+        const label = launchInteractiveFirework({ originX: 0, originY: 1.72, originZ: 0 });
+        showToast(`${label} (x${bonusLaunchCount})`);
+      }
+    }
+
+    function triggerLidInteraction() {
+      const isClosed = timelineT < OPEN || timelineT > 14.68;
+      if (isClosed) {
+        triggerBoxInteraction();
+        return;
+      }
+      boxFx.lidHop = 0.24;
+      boxFx.lidHopVel = 2.8;
+      boxFx.lidSpinVel = (Math.random() < 0.5 ? -1 : 1) * 4.2;
+      spawnWaterRipple(boxLidGroup.position.x, boxLidGroup.position.z, 1.15);
+      const label = launchInteractiveFirework({
+        originX: boxLidGroup.position.x,
+        originY: boxLidGroup.position.y + 0.55,
+        originZ: boxLidGroup.position.z,
+        isLidMini: true,
+      });
+      showToast(label);
+    }
+
+    function resetCameraView() {
+      parallax.targetAz = 0;
+      parallax.targetEl = 0;
+      parallax.targetZoom = 1.0;
+      showToast("🎥 Đã đặt lại góc nhìn chuẩn");
+    }
 
     function getPhaseInfo(t) {
       if (t < OPEN) {
@@ -3135,9 +3600,16 @@
       }
     }
 
+    btnLaunchBonus.addEventListener("click", () => {
+      triggerBoxInteraction();
+    });
+
     btnReplay.addEventListener("click", () => {
       timelineT = 0.0;
       isPaused = false;
+      parallax.targetAz = 0;
+      parallax.targetEl = 0;
+      parallax.targetZoom = 1.0;
       syncPauseUI();
       syncHud(timelineT);
     });
@@ -3185,35 +3657,99 @@
       }
     });
 
-    // Pointer drag & gentle mouse hover parallax on canvas
+    // Raycast helper for interactive Gift Box, Fallen Lid, and Rippling Water
+    function hitTestInteractive(clientX, clientY) {
+      pointerNdc.x = (clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
+      pointerNdc.y = -((clientY / Math.max(window.innerHeight, 1)) * 2 - 1);
+      raycaster.setFromCamera(pointerNdc, camera);
+
+      const lidHits = raycaster.intersectObjects(boxLidGroup.children, true).filter((h) => h.object.isMesh);
+      if (lidHits.length > 0) return { kind: "lid", hit: lidHits[0] };
+
+      const baseHits = raycaster.intersectObjects(boxBaseGroup.children, true).filter((h) => h.object.isMesh && h.object !== innerBeam.mesh && h.object !== outerBeam.mesh);
+      if (baseHits.length > 0) return { kind: "box", hit: baseHits[0] };
+
+      if (raycaster.ray.intersectPlane(waterPlane, waterHit)) {
+        const dist = Math.hypot(waterHit.x, waterHit.z);
+        if (dist < 24.0) return { kind: "water", point: waterHit.clone() };
+      }
+      return { kind: "sky" };
+    }
+
+    // Full 360° orbit drag + click-to-interact on box, lid & water + scroll zoom + double-click reset
     container.addEventListener("pointerdown", (ev) => {
       parallax.dragging = true;
+      parallax.downX = ev.clientX;
+      parallax.downY = ev.clientY;
       parallax.lastX = ev.clientX;
       parallax.lastY = ev.clientY;
+      parallax.moveDist = 0;
       container.classList.add("is-dragging");
       container.setPointerCapture(ev.pointerId);
     });
+
     container.addEventListener("pointermove", (ev) => {
       if (parallax.dragging) {
         const dx = ev.clientX - parallax.lastX;
         const dy = ev.clientY - parallax.lastY;
         parallax.lastX = ev.clientX;
         parallax.lastY = ev.clientY;
-        parallax.targetAz = Math.max(-1.25, Math.min(1.25, parallax.targetAz - dx * 0.0055));
-        parallax.targetEl = Math.max(-0.55, Math.min(0.65, parallax.targetEl + dy * 0.0038));
+        parallax.moveDist += Math.hypot(dx, dy);
+        // Full unrestricted 360° horizontal orbit + generous vertical elevation tilt
+        parallax.targetAz -= dx * 0.0068;
+        parallax.targetEl = Math.max(-0.52, Math.min(1.45, parallax.targetEl + dy * 0.0048));
       } else if (ev.pointerType === "mouse") {
         const nx = (ev.clientX / Math.max(window.innerWidth, 1) - 0.5) * 2;
         const ny = (ev.clientY / Math.max(window.innerHeight, 1) - 0.5) * 2;
-        parallax.hoverAz = nx * 0.085;
-        parallax.hoverEl = -ny * 0.06;
+        parallax.hoverAz = nx * 0.065;
+        parallax.hoverEl = -ny * 0.045;
+
+        const test = hitTestInteractive(ev.clientX, ev.clientY);
+        boxFx.hoverBase = test.kind === "box";
+        boxFx.hoverLid = test.kind === "lid";
+        container.classList.toggle("is-hover-interactive", test.kind === "box" || test.kind === "lid");
       }
     });
-    function endDrag() {
+
+    function endDrag(ev) {
+      const wasClick = parallax.dragging && parallax.moveDist < 8;
       parallax.dragging = false;
       container.classList.remove("is-dragging");
+
+      if (wasClick && ev && typeof ev.clientX === "number") {
+        const test = hitTestInteractive(ev.clientX, ev.clientY);
+        if (test.kind === "box") {
+          triggerBoxInteraction();
+        } else if (test.kind === "lid") {
+          triggerLidInteraction();
+        } else if (test.kind === "water") {
+          spawnWaterRipple(test.point.x, test.point.z, 0.95);
+        }
+      }
     }
     container.addEventListener("pointerup", endDrag);
-    container.addEventListener("pointercancel", endDrag);
+    container.addEventListener("pointercancel", () => {
+      parallax.dragging = false;
+      container.classList.remove("is-dragging");
+    });
+
+    // Smooth mouse-wheel zoom to inspect gift box, bow, and fireworks up close
+    container.addEventListener(
+      "wheel",
+      (ev) => {
+        ev.preventDefault();
+        parallax.targetZoom = Math.max(0.56, Math.min(1.42, parallax.targetZoom + ev.deltaY * 0.00065));
+      },
+      { passive: false }
+    );
+
+    // Double-click empty sky to smoothly reset camera orbit & zoom
+    container.addEventListener("dblclick", (ev) => {
+      const test = hitTestInteractive(ev.clientX, ev.clientY);
+      if (test.kind === "sky" || test.kind === "water") {
+        resetCameraView();
+      }
+    });
 
     // =========================================================================
     // 10. MAIN RENDER LOOP (PLANAR REFLECTION PASS + BLOOM + CRT PASS)
@@ -3232,6 +3768,7 @@
         }
       }
 
+      stepInteractiveBoxPhysics(dt);
       updateSceneForTime(timelineT);
       syncHud(timelineT);
 
@@ -3280,7 +3817,9 @@
       BOX_SPARK_COUNT +
       TOTAL_ROCKET_SPARKS +
       fwData.sizes.length +
-      TOTAL_DAHLIA;
+      TOTAL_DAHLIA +
+      TOTAL_BONUS_BURST_PTS +
+      TOTAL_BONUS_ROCKET_PTS;
     container.dataset.particles = String(totalParticles);
 
     // Expose tiny debug hook for automated verification if needed
