@@ -207,6 +207,24 @@
       <path d="M19 12H5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
       <path d="M10.5 7L5 12L10.5 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
     </symbol>
+
+    <!-- Cute Kawaii Music Note & Volume Icons -->
+    <symbol id="ico-music" viewBox="0 0 24 24">
+      <path d="M10 17.2V6.8L18.5 4.8V15.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M10 10.2L18.5 8.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+      <ellipse cx="7.6" cy="17.5" rx="2.6" ry="2.1" fill="currentColor" opacity="0.24" stroke="currentColor" stroke-width="1.8" />
+      <ellipse cx="16.1" cy="15.5" rx="2.6" ry="2.1" fill="currentColor" opacity="0.24" stroke="currentColor" stroke-width="1.8" />
+    </symbol>
+    <symbol id="ico-music-off" viewBox="0 0 24 24">
+      <path d="M10 17.2V9.5M14.2 5.8L18.5 4.8V13.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+      <ellipse cx="7.6" cy="17.5" rx="2.5" ry="2" fill="currentColor" opacity="0.18" stroke="currentColor" stroke-width="1.8" />
+      <line x1="4.5" y1="4.5" x2="19.5" y2="19.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+    </symbol>
+    <symbol id="ico-volume" viewBox="0 0 24 24">
+      <path d="M4.8 9.6H8.4L13.2 5.8V18.2L8.4 14.4H4.8C4.1 14.4 3.6 13.9 3.6 13.2V10.8C3.6 10.1 4.1 9.6 4.8 9.6Z" fill="currentColor" opacity="0.2" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+      <path d="M16.2 9.2C17.4 10.6 17.4 13.4 16.2 14.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+      <path d="M18.8 7C20.8 9.6 20.8 14.4 18.8 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+    </symbol>
   </svg>
 
   <!-- ======================================================================
@@ -266,6 +284,21 @@
 
         <div class="top-right-group">
           <span class="top-pill top-pill-page" id="page-counter">Trang 1/5</span>
+          <button
+            type="button"
+            class="icon-circle-btn music-toggle-btn"
+            id="music-menu-btn"
+            data-music-control="true"
+            title="Nhạc nền Tết 2027 — chạm để bật/tắt hoặc đổi bài"
+            aria-label="Mở bảng điều khiển nhạc nền"
+            aria-expanded="false"
+            aria-controls="music-popover"
+          >
+            <svg class="ico ico-sm music-btn-icon" id="music-btn-icon"><use href="#ico-music" /></svg>
+            <span class="music-eq-bars" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </span>
+          </button>
           <a
             href="rose-3d.html"
             class="icon-circle-btn rose-portal-btn"
@@ -286,6 +319,58 @@
           </button>
         </div>
       </header>
+
+      <!-- Compact Kawaii Background Music Popover -->
+      <aside
+        class="music-popover hidden"
+        id="music-popover"
+        data-music-control="true"
+        role="dialog"
+        aria-label="Điều khiển nhạc nền"
+      >
+        <div class="music-pop-head">
+          <div class="music-disc-badge" id="music-disc-badge" aria-hidden="true">
+            <svg class="ico ico-sm"><use href="#ico-music" /></svg>
+          </div>
+          <div class="music-now-info">
+            <span class="music-now-kicker" id="music-status-kicker">NHẠC NỀN TẾT 2027</span>
+            <strong class="music-now-title" id="music-now-title">Phép Màu Tình Yêu</strong>
+          </div>
+          <button
+            type="button"
+            class="music-play-pill"
+            id="music-play-toggle-btn"
+            aria-label="Bật hoặc tạm dừng nhạc nền"
+          >
+            <svg class="ico ico-xs" id="music-play-toggle-ico"><use href="#ico-play" /></svg>
+            <span id="music-play-toggle-text">Phát</span>
+          </button>
+          <button
+            type="button"
+            class="music-pop-close"
+            id="music-pop-close-btn"
+            aria-label="Đóng bảng nhạc"
+          >✕</button>
+        </div>
+
+        <div class="music-track-list" id="music-track-list" role="radiogroup" aria-label="Chọn bài nhạc nền">
+          <!-- Rendered dynamically from config.js -->
+        </div>
+
+        <div class="music-volume-row">
+          <svg class="ico ico-xs music-vol-ico"><use href="#ico-volume" /></svg>
+          <input
+            type="range"
+            class="music-volume-slider"
+            id="music-volume-slider"
+            min="0"
+            max="100"
+            value="45"
+            aria-label="Âm lượng nhạc nền"
+          />
+          <span class="music-volume-val" id="music-volume-val">45%</span>
+        </div>
+      </aside>
 
       <!-- ====================================================================
            PAGE 1: ĐẬP HEO ĐẤT ĐÓN QUÀ & LỜI CHÚC NĂM MỚI
@@ -831,8 +916,9 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
 
-  <!-- Config first, then main app -->
+  <!-- Config first, shared background music engine, then main app -->
   <script src="config.js" defer></script>
+  <script src="bg-music.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>

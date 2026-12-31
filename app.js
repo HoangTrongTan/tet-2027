@@ -606,9 +606,16 @@
     if (pageNum === state.currentPage || state.isTransitioning) return;
     state.isTransitioning = true;
 
-    // Close picked tray if open
+    // Close picked tray & music popover if open
     const tray = $("#picked-tray");
     if (tray) tray.classList.add("hidden");
+    const musicPopover = $("#music-popover");
+    const musicBtn = $("#music-menu-btn");
+    if (musicPopover) musicPopover.classList.add("hidden");
+    if (musicBtn) {
+      musicBtn.classList.remove("is-open");
+      musicBtn.setAttribute("aria-expanded", "false");
+    }
 
     CuteAudio.bubbles();
     BubbleTransition.play(
@@ -1941,12 +1948,199 @@
   }
 
   // ==========================================================================
+  // BACKGROUND MUSIC PLAYER UI (index.html Kawaii Popover)
+  // ==========================================================================
+  function initBackgroundMusicUI() {
+    const engine = window.TetBgMusic;
+    const menuBtn = $("#music-menu-btn");
+    const btnIconUse = $("#music-btn-icon use");
+    const popover = $("#music-popover");
+    const closeBtn = $("#music-pop-close-btn");
+    const discBadge = $("#music-disc-badge");
+    const statusKicker = $("#music-status-kicker");
+    const nowTitle = $("#music-now-title");
+    const playToggleBtn = $("#music-play-toggle-btn");
+    const playToggleIcoUse = $("#music-play-toggle-ico use");
+    const playToggleText = $("#music-play-toggle-text");
+    const trackList = $("#music-track-list");
+    const volumeSlider = $("#music-volume-slider");
+    const volumeVal = $("#music-volume-val");
+
+    if (!engine || !menuBtn || !popover || !trackList) return;
+
+    let popoverOpen = false;
+    let announcedAutoStart = false;
+
+    function setPopoverOpen(open) {
+      popoverOpen = Boolean(open);
+      popover.classList.toggle("hidden", !popoverOpen);
+      menuBtn.classList.toggle("is-open", popoverOpen);
+      menuBtn.setAttribute("aria-expanded", String(popoverOpen));
+    }
+
+    function renderTrackItems(musicState) {
+      trackList.innerHTML = "";
+      musicState.tracks.forEach((track, idx) => {
+        const isActive = idx === musicState.currentTrackIndex;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.role = "radio";
+        btn.setAttribute("aria-checked", String(isActive));
+        btn.className = `music-track-item${isActive ? " active" : ""}${isActive && musicState.isPlaying ? " playing" : ""}`;
+        btn.innerHTML = `
+          <span class="music-track-dot" aria-hidden="true">
+            <svg class="ico ico-xs"><use href="#ico-music" /></svg>
+            <span class="music-eq-bars"><span></span><span></span><span></span></span>
+          </span>
+          <span class="music-track-copy">
+            <span class="music-track-name-row">
+              <span class="music-track-name">${track.title}</span>
+              ${track.badge ? `<span class="music-track-badge">${track.badge}</span>` : ""}
+            </span>
+            <span class="music-track-sub">${track.subtitle || ""}</span>
+          </span>
+          ${track.duration ? `<span class="music-track-dur">${track.duration}</span>` : ""}
+        `;
+        btn.addEventListener("click", () => {
+          const prevState = engine.getState();
+          const prevId = prevState.currentTrack.id;
+          const wasPlaying = prevState.isPlaying;
+          const chosen = engine.selectTrack(track.id, true);
+          if (chosen.id !== prevId) {
+            showToast(`Đã đổi nhạc: ${chosen.title} ♪`);
+          } else if (!wasPlaying) {
+            showToast(`Đang phát: ${chosen.title} ♪`);
+          }
+        });
+        trackList.appendChild(btn);
+      });
+    }
+
+    function syncMusicUI(musicState, eventType, detail) {
+      const track = musicState.currentTrack;
+      const pct = Math.round(musicState.volume * 100);
+
+      menuBtn.classList.toggle("is-playing", musicState.isPlaying);
+      menuBtn.classList.toggle("is-waiting", !musicState.isPlaying && musicState.waitingForGesture);
+      menuBtn.classList.toggle("is-paused", !musicState.isPlaying && musicState.userPaused);
+
+      if (btnIconUse) {
+        btnIconUse.setAttribute(
+          "href",
+          !musicState.isPlaying && musicState.userPaused ? "#ico-music-off" : "#ico-music"
+        );
+      }
+
+      if (discBadge) {
+        discBadge.classList.toggle("spinning", musicState.isPlaying);
+      }
+      if (statusKicker) {
+        if (musicState.isPlaying) {
+          statusKicker.textContent = "ĐANG PHÁT NHẠC NỀN ♪";
+        } else if (musicState.userPaused) {
+          statusKicker.textContent = "NHẠC NỀN ĐANG TẠM DỪNG";
+        } else {
+          statusKicker.textContent = "NHẠC NỀN TẾT 2027";
+        }
+      }
+      if (nowTitle && track) {
+        nowTitle.textContent = track.title;
+      }
+
+      if (playToggleBtn) {
+        playToggleBtn.classList.toggle("is-playing", musicState.isPlaying);
+      }
+      if (playToggleIcoUse) {
+        playToggleIcoUse.setAttribute("href", musicState.isPlaying ? "#ico-pause" : "#ico-play");
+      }
+      if (playToggleText) {
+        playToggleText.textContent = musicState.isPlaying ? "Tạm dừng" : "Phát nhạc";
+      }
+
+      if (volumeSlider && document.activeElement !== volumeSlider) {
+        volumeSlider.value = String(pct);
+      }
+      if (volumeVal) {
+        volumeVal.textContent = `${pct}%`;
+      }
+
+      if (eventType !== "volume") {
+        renderTrackItems(musicState);
+      }
+
+      if (eventType === "started" && detail && detail.fromAutoUnlock && !detail.silent && !announcedAutoStart) {
+        announcedAutoStart = true;
+        showToast(`Đang phát nhạc nền: ${track.title} ♪`);
+      } else if (eventType === "error") {
+        showToast("Không tải được file nhạc nền rồi cậu ơi!");
+      }
+    }
+
+    menuBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const st = engine.getState();
+      // If autoplay was waiting for a first gesture, opening the button starts music smoothly too
+      if (!popoverOpen && !st.isPlaying && !st.userPaused) {
+        engine.play({ fromUserToggle: true });
+      }
+      setPopoverOpen(!popoverOpen);
+    });
+
+    if (closeBtn) {
+      closeBtn.addEventListener("click", () => setPopoverOpen(false));
+    }
+
+    if (playToggleBtn) {
+      playToggleBtn.addEventListener("click", () => {
+        const willPlay = engine.toggle();
+        const title = engine.getCurrentTrack().title;
+        showToast(willPlay ? `Đang phát: ${title} ♪` : "Đã tạm dừng nhạc nền");
+      });
+    }
+
+    if (volumeSlider) {
+      volumeSlider.addEventListener("input", () => {
+        const nextPct = Number(volumeSlider.value);
+        engine.setVolume(nextPct / 100);
+        if (volumeVal) volumeVal.textContent = `${nextPct}%`;
+      });
+    }
+
+    // Close popover when clicking outside or pressing Escape
+    document.addEventListener("click", (ev) => {
+      if (!popoverOpen) return;
+      const target = ev.target;
+      if (target && typeof target.closest === "function" && target.closest("[data-music-control]")) {
+        return;
+      }
+      setPopoverOpen(false);
+    });
+
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape" && popoverOpen) {
+        setPopoverOpen(false);
+      }
+    });
+
+    // Save exact music timestamp right before navigating to the 3D Rose page
+    ["#rose-3d-top-link", "#rose-portal-card"].forEach((sel) => {
+      const link = $(sel);
+      if (link) {
+        link.addEventListener("click", () => engine.persist());
+      }
+    });
+
+    engine.subscribe(syncMusicUI);
+  }
+
+  // ==========================================================================
   // BOOTSTRAP
   // ==========================================================================
   document.addEventListener("DOMContentLoaded", () => {
     SnowEngine.init();
     initGlobalNavigation();
     initCustomAvatarCharm();
+    initBackgroundMusicUI();
     initPiggyPage();
     initLixiPage();
     initMenuPage();

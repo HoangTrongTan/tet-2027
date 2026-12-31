@@ -102,6 +102,13 @@
       display: block;
     }
 
+    .hud-top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
     .hud-status {
       display: inline-flex;
       align-items: center;
@@ -116,6 +123,228 @@
       font-weight: 600;
       letter-spacing: 0.08em;
       color: rgba(164, 255, 202, 0.88);
+    }
+
+    /* Neon HUD Background Music Pill & Popover */
+    .music-hud-wrap {
+      position: relative;
+      pointer-events: auto;
+    }
+    .music-hud-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 13px;
+      border-radius: 999px;
+      background: rgba(14, 8, 18, 0.78);
+      border: 1px solid rgba(255, 42, 133, 0.4);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: rgba(255, 224, 238, 0.92);
+      font-family: inherit;
+      font-size: 0.71rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(255, 42, 133, 0.16);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .music-hud-btn:hover {
+      transform: translateY(-1px);
+      border-color: rgba(255, 42, 133, 0.8);
+      color: #ffffff;
+      box-shadow: 0 0 24px rgba(255, 42, 133, 0.34);
+    }
+    .music-hud-btn.is-playing {
+      background: linear-gradient(135deg, rgba(255, 42, 133, 0.28), rgba(145, 10, 68, 0.44));
+      border-color: rgba(255, 42, 133, 0.78);
+      color: #ffffff;
+      box-shadow: 0 0 22px rgba(255, 42, 133, 0.34);
+    }
+    .music-hud-btn.is-paused {
+      border-color: rgba(255, 255, 255, 0.18);
+      color: rgba(255, 210, 232, 0.62);
+    }
+    .rose-music-ico {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+    .rose-eq-bars {
+      display: none;
+      align-items: flex-end;
+      gap: 2px;
+      height: 12px;
+    }
+    .music-hud-btn.is-playing .rose-music-ico {
+      display: none;
+    }
+    .music-hud-btn.is-playing .rose-eq-bars {
+      display: inline-flex;
+    }
+    .rose-eq-bars span {
+      width: 2.3px;
+      height: 4px;
+      border-radius: 99px;
+      background: #00ff66;
+      box-shadow: 0 0 8px #00ff66;
+      animation: roseEqBounce 0.85s ease-in-out infinite;
+    }
+    .rose-eq-bars span:nth-child(2) { animation-delay: 0.2s; }
+    .rose-eq-bars span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes roseEqBounce {
+      0%, 100% { height: 4px; }
+      50% { height: 12px; }
+    }
+    .rose-music-label {
+      max-width: 128px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .rose-music-popover {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      width: min(306px, calc(100vw - 32px));
+      padding: 12px;
+      border-radius: 18px;
+      background: rgba(11, 7, 15, 0.92);
+      border: 1px solid rgba(255, 42, 133, 0.38);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.82), 0 0 28px rgba(255, 42, 133, 0.2);
+      color: #f8e9f0;
+      z-index: 30;
+    }
+    .rose-music-popover.hidden {
+      display: none;
+    }
+    .rmp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 42, 133, 0.2);
+    }
+    .rmp-now {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .rmp-kicker {
+      font-size: 0.62rem;
+      letter-spacing: 0.08em;
+      color: #00ff66;
+    }
+    .rmp-title {
+      font-size: 0.8rem;
+      color: #ffffff;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .rmp-play-btn {
+      flex-shrink: 0;
+      height: 29px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 42, 133, 0.62);
+      background: linear-gradient(135deg, rgba(255, 42, 133, 0.32), rgba(160, 12, 74, 0.48));
+      color: #fff2f8;
+      font-family: inherit;
+      font-size: 0.7rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+    .rmp-play-btn:hover {
+      background: linear-gradient(135deg, rgba(255, 42, 133, 0.5), rgba(186, 16, 86, 0.62));
+    }
+    .rmp-play-btn:active {
+      transform: scale(0.95);
+    }
+    .rmp-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .rmp-track {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.04);
+      color: rgba(255, 232, 243, 0.88);
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .rmp-track:hover {
+      border-color: rgba(255, 42, 133, 0.48);
+      background: rgba(255, 42, 133, 0.1);
+    }
+    .rmp-track.active {
+      border-color: rgba(0, 255, 102, 0.52);
+      background: linear-gradient(135deg, rgba(255, 42, 133, 0.18), rgba(0, 255, 102, 0.09));
+      color: #ffffff;
+    }
+    .rmp-track-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .rmp-track-title {
+      font-size: 0.74rem;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .rmp-track-sub {
+      font-size: 0.63rem;
+      color: rgba(255, 210, 232, 0.62);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .rmp-track-badge {
+      flex-shrink: 0;
+      font-size: 0.61rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 42, 133, 0.35);
+      color: #ff99c8;
+    }
+    .rmp-track.active .rmp-track-badge {
+      border-color: rgba(0, 255, 102, 0.5);
+      color: #88ffba;
+    }
+    .rmp-vol {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.64rem;
+      color: rgba(255, 210, 232, 0.72);
+    }
+    .rmp-vol input[type="range"] {
+      flex: 1;
+      accent-color: #ff2a85;
+      cursor: pointer;
     }
     .status-dot {
       width: 7px;
@@ -261,9 +490,14 @@
       display: grid;
     }
 
-    @media (max-width: 480px) {
+    @media (max-width: 560px) {
       .hud-status {
         display: none;
+      }
+    }
+    @media (max-width: 480px) {
+      .rose-music-label {
+        max-width: 82px;
       }
       .ctrl-btn {
         padding: 0 11px;
@@ -281,20 +515,61 @@
       }
     }
   </script>
+  <!-- Shared config & background music continuity with index.html -->
+  <script src="config.js" defer></script>
+  <script src="bg-music.js" defer></script>
 </head>
 <body>
   <div id="canvas-root" aria-label="Mô hình Hoa Hồng 3D tạo từ dòng code phát sáng"></div>
 
   <!-- Minimal Top HUD -->
   <header class="hud-top">
-    <a href="index.html" class="back-pill" title="Quay lại Web Đón Tết 2027">
+    <a href="index.html" class="back-pill" id="back-home-link" title="Quay lại Web Đón Tết 2027">
       <img src="assets/custom-icon.png" alt="" />
       <span>← Web Tết 2027</span>
     </a>
 
-    <div class="hud-status" id="hud-status">
-      <span class="status-dot" id="status-dot"></span>
-      <span id="status-label">BLOOMING // GLSL_ROSE</span>
+    <div class="hud-top-right">
+      <div class="hud-status" id="hud-status">
+        <span class="status-dot" id="status-dot"></span>
+        <span id="status-label">BLOOMING // GLSL_ROSE</span>
+      </div>
+
+      <div class="music-hud-wrap" data-music-control="true">
+        <button
+          type="button"
+          class="music-hud-btn"
+          id="rose-music-btn"
+          aria-label="Điều khiển nhạc nền"
+          aria-expanded="false"
+          aria-controls="rose-music-popover"
+          title="Bật/tắt hoặc đổi bài nhạc nền"
+        >
+          <span class="rose-eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+          <svg class="rose-music-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18V5l12-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="18" cy="16" r="3" />
+          </svg>
+          <span class="rose-music-label" id="rose-music-label">Nhạc nền</span>
+        </button>
+
+        <aside class="rose-music-popover hidden" id="rose-music-popover" role="dialog" aria-label="Chọn nhạc nền">
+          <div class="rmp-head">
+            <div class="rmp-now">
+              <span class="rmp-kicker" id="rmp-kicker">BGM // READY</span>
+              <strong class="rmp-title" id="rmp-title">Phép Màu Tình Yêu</strong>
+            </div>
+            <button type="button" class="rmp-play-btn" id="rmp-play-btn">Phát</button>
+          </div>
+          <div class="rmp-list" id="rmp-list" role="radiogroup" aria-label="Danh sách bài nhạc"></div>
+          <div class="rmp-vol">
+            <span>VOL</span>
+            <input type="range" id="rmp-volume" min="0" max="100" value="45" aria-label="Âm lượng nhạc nền" />
+            <span id="rmp-vol-val">45%</span>
+          </div>
+        </aside>
+      </div>
     </div>
   </header>
 
@@ -1732,6 +2007,116 @@
     // Kick off bloom animation!
     updatePauseUI();
     animate();
+  </script>
+
+  <!-- Neon HUD Background Music UI (runs independently of Three.js CDN load) -->
+  <script>
+    window.addEventListener("DOMContentLoaded", () => {
+      const engine = window.TetBgMusic;
+      const btn = document.getElementById("rose-music-btn");
+      const label = document.getElementById("rose-music-label");
+      const popover = document.getElementById("rose-music-popover");
+      const kicker = document.getElementById("rmp-kicker");
+      const titleEl = document.getElementById("rmp-title");
+      const playBtn = document.getElementById("rmp-play-btn");
+      const listEl = document.getElementById("rmp-list");
+      const volSlider = document.getElementById("rmp-volume");
+      const volVal = document.getElementById("rmp-vol-val");
+      const backLink = document.getElementById("back-home-link");
+
+      if (!engine || !btn || !popover || !listEl) return;
+
+      let open = false;
+      function setOpen(next) {
+        open = Boolean(next);
+        popover.classList.toggle("hidden", !open);
+        btn.setAttribute("aria-expanded", String(open));
+      }
+
+      function renderTracks(st) {
+        listEl.innerHTML = "";
+        st.tracks.forEach((tr, idx) => {
+          const active = idx === st.currentTrackIndex;
+          const item = document.createElement("button");
+          item.type = "button";
+          item.role = "radio";
+          item.setAttribute("aria-checked", String(active));
+          item.className = `rmp-track${active ? " active" : ""}`;
+          item.innerHTML = `
+            <span class="rmp-track-info">
+              <span class="rmp-track-title">${tr.title}</span>
+              <span class="rmp-track-sub">${tr.subtitle || ""}</span>
+            </span>
+            <span class="rmp-track-badge">${active && st.isPlaying ? "Đang phát" : tr.badge || tr.duration || ""}</span>
+          `;
+          item.addEventListener("click", () => {
+            engine.selectTrack(tr.id, true);
+          });
+          listEl.appendChild(item);
+        });
+      }
+
+      function sync(st, eventType) {
+        const pct = Math.round(st.volume * 100);
+        btn.classList.toggle("is-playing", st.isPlaying);
+        btn.classList.toggle("is-paused", !st.isPlaying && st.userPaused);
+        if (label) {
+          label.textContent = st.isPlaying ? st.currentTrack.title : "Nhạc nền";
+        }
+        if (kicker) {
+          kicker.textContent = st.isPlaying
+            ? "BGM // PLAYING"
+            : st.userPaused
+              ? "BGM // PAUSED"
+              : "BGM // READY";
+        }
+        if (titleEl) titleEl.textContent = st.currentTrack.title;
+        if (playBtn) playBtn.textContent = st.isPlaying ? "Tạm dừng" : "Phát";
+        if (volSlider && document.activeElement !== volSlider) {
+          volSlider.value = String(pct);
+        }
+        if (volVal) volVal.textContent = `${pct}%`;
+        if (eventType !== "volume") {
+          renderTracks(st);
+        }
+      }
+
+      btn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const st = engine.getState();
+        if (!open && !st.isPlaying && !st.userPaused) {
+          engine.play({ fromUserToggle: true });
+        }
+        setOpen(!open);
+      });
+
+      playBtn.addEventListener("click", () => engine.toggle());
+
+      volSlider.addEventListener("input", () => {
+        const nextPct = Number(volSlider.value);
+        engine.setVolume(nextPct / 100);
+        volVal.textContent = `${nextPct}%`;
+      });
+
+      document.addEventListener("click", (ev) => {
+        if (!open) return;
+        const target = ev.target;
+        if (target && typeof target.closest === "function" && target.closest("[data-music-control]")) {
+          return;
+        }
+        setOpen(false);
+      });
+
+      document.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape" && open) setOpen(false);
+      });
+
+      if (backLink) {
+        backLink.addEventListener("click", () => engine.persist());
+      }
+
+      engine.subscribe(sync);
+    });
   </script>
 </body>
 </html>

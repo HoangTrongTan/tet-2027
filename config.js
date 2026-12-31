@@ -34,7 +34,34 @@ window.TET_CONFIG = {
   },
 
   // --------------------------------------------------------------------------
-  // 2. CẤU HÌNH NỀN & HIỆU ỨNG TUYẾT RƠI (Nút bông tuyết góc trên phải)
+  // 2. CẤU HÌNH NHẠC NỀN (Mặc định phát bài đầu tiên, có thể đổi bài trên web)
+  // --------------------------------------------------------------------------
+  music: {
+    defaultTrackId: "default",
+    defaultVolume: 0.45,
+    autoplayOnFirstInteraction: true,
+    tracks: [
+      {
+        id: "default",
+        title: "Phép Màu Tình Yêu",
+        subtitle: "爱的魔法 • Kim Sa",
+        badge: "Mặc định",
+        duration: "03:10",
+        src: "background-music-default.mp3",
+      },
+      {
+        id: "tieu-dao",
+        title: "Tiêu Dao Tuyệt Nhất",
+        subtitle: "逍遥最好 • Như Ý Cát Tường OST",
+        badge: "Nhạc 2",
+        duration: "03:58",
+        src: "background-music.mp3",
+      },
+    ],
+  },
+
+  // --------------------------------------------------------------------------
+  // 3. CẤU HÌNH NỀN & HIỆU ỨNG TUYẾT RƠI (Nút bông tuyết góc trên phải)
   // --------------------------------------------------------------------------
   atmospheres: [
     {

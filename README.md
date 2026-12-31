@@ -5,6 +5,7 @@ Trang web tương tác đón Tết 2027 thuần **HTML + CSS + JavaScript** vớ
 ## Tính năng nổi bật
 
 - **Icon chân dung custom siêu đáng yêu**: xuất hiện ở favicon tab trình duyệt, thanh đầu trang (chạm vào bung tim + ghé thẳng Album), thẻ chào đầu trang 1 và góc chủ vé VIP ở Trang 5.
+- **Nhạc nền tích hợp & đổi bài mượt mà**: Mặc định phát `background-music-default.mp3` (*Phép Màu Tình Yêu*) và cho phép người dùng mở nút nhạc trên thanh đầu trang để chuyển sang `background-music.mp3` (*Tiêu Dao Tuyệt Nhất*), bật/tắt hoặc chỉnh âm lượng; tự động đồng bộ bài đang phát & thời điểm phát khi chuyển qua lại giữa trang chính và `rose-3d.html`.
 - **Hiệu ứng tuyết rơi đa lớp** & nút bông tuyết góc trên phải để đổi 3 khung cảnh nền: *Tuyết Kem Dâu*, *Đêm Đông Lung Linh*, *Tuyết & Hoa Đào*.
 - **Hiệu ứng chuyển trang bong bóng nước (Water-Bubble Curtain)**: khi chuyển giữa các trang 1–5, hàng chục bong bóng nước ánh xà cừ nổi lên, lắc nhẹ và nổ thành tia nước lấp lánh.
 - **Trang 1 — Đập Heo Đất Đón Quà & Lời Chúc Năm Mới**: chạm lắc 5 lần (có vết nứt dần + câu thoại vui nhộn), vỡ ra ngẫu nhiên các món quà (trà sữa, mỳ cay, gấu bông, bánh dâu matcha, nướng tokbokki, gắp thú bông...) kèm hộp **Lời Chúc Năm Mới 2027** có thể đổi lời chúc.
